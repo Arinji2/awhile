@@ -1,14 +1,10 @@
 import './global.css';
-import { StatusBar } from 'expo-status-bar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import * as SplashScreen from 'expo-splash-screen';
 
-import { PhaseZeroScreen } from '@/app/PhaseZeroScreen';
+import { Root } from '@/app/Root';
+
+SplashScreen.preventAutoHideAsync();
 
 export default function App() {
-  return (
-    <SafeAreaProvider>
-      <PhaseZeroScreen />
-      <StatusBar style="dark" />
-    </SafeAreaProvider>
-  );
+  return <Root />;
 }

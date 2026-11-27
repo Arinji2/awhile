@@ -1,0 +1,82 @@
+import { useEffect, useState } from 'react';
+import { View, type LayoutChangeEvent } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+
+import { SPRING_PRESS } from '@/theme/motion';
+import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
+import { useTheme } from '@/theme/ThemeProvider';
+import { PressableScale } from './PressableScale';
+import { Text } from './Text';
+
+export interface SegmentedOption<T extends string> {
+  value: T;
+  label: string;
+}
+
+interface SegmentedProps<T extends string> {
+  options: readonly SegmentedOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+}
+
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  disabled = false,
+}: SegmentedProps<T>) {
+  const { t } = useTheme();
+  const reduced = useReducedMotionPref();
+  const [width, setWidth] = useState(0);
+  const index = Math.max(
+    0,
+    options.findIndex((option) => option.value === value)
+  );
+  const position = useSharedValue(index);
+
+  useEffect(() => {
+    position.value = reduced ? index : withSpring(index, SPRING_PRESS);
+  }, [index, reduced, position]);
+
+  const pillStyle = useAnimatedStyle(() => ({
+    width: width / options.length,
+    transform: [{ translateX: position.value * (width / options.length) }],
+  }));
+
+  const onLayout = (event: LayoutChangeEvent) => {
+    setWidth(event.nativeEvent.layout.width);
+  };
+
+  return (
+    <View
+      onLayout={onLayout}
+      style={{ backgroundColor: t.surfaceSubtle }}
+      className="h-14 flex-row rounded-full p-1">
+      {width > 0 ? (
+        <Animated.View
+          style={[pillStyle, { backgroundColor: t.accent }]}
+          className="absolute bottom-1 left-1 top-1 rounded-full"
+        />
+      ) : null}
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <PressableScale
+            key={option.value}
+            haptic
+            accessibilityRole="button"
+            accessibilityLabel={option.label}
+            accessibilityState={{ selected, disabled }}
+            disabled={disabled}
+            onPress={() => onChange(option.value)}
+            className="h-12 flex-1 items-center justify-center rounded-full">
+            <Text variant="label" color={selected ? t.onAccent : t.text}>
+              {option.label}
+            </Text>
+          </PressableScale>
+        );
+      })}
+    </View>
+  );
+}

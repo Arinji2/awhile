@@ -1,0 +1,57 @@
+import type { ReactNode } from 'react';
+import * as Haptics from 'expo-haptics';
+import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+
+import { SPRING_PRESS } from '@/theme/motion';
+import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+interface PressableScaleProps extends Omit<PressableProps, 'style' | 'children'> {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  haptic?: boolean;
+}
+
+export function PressableScale({
+  children,
+  style,
+  haptic = false,
+  disabled = false,
+  onPressIn,
+  onPressOut,
+  ...rest
+}: PressableScaleProps) {
+  const reduced = useReducedMotionPref();
+  const pressed = useSharedValue(0);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    const scale = reduced ? 1 : 1 - pressed.value * 0.03;
+    const opacity = disabled ? 0.45 : 1 - pressed.value * 0.08;
+    return { transform: [{ scale }], opacity };
+  });
+
+  return (
+    <AnimatedPressable
+      {...rest}
+      disabled={disabled}
+      onPressIn={(event) => {
+        pressed.value = reduced ? withTiming(1, { duration: 90 }) : withSpring(1, SPRING_PRESS);
+        if (haptic) void Haptics.selectionAsync().catch(() => undefined);
+        onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        pressed.value = reduced ? withTiming(0, { duration: 90 }) : withSpring(0, SPRING_PRESS);
+        onPressOut?.(event);
+      }}
+      style={[style, animatedStyle]}>
+      {children}
+    </AnimatedPressable>
+  );
+}
