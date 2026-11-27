@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import * as Haptics from 'expo-haptics';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -8,6 +7,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { tap } from '@/services/haptics';
 import { SPRING_PRESS } from '@/theme/motion';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 
@@ -43,7 +43,7 @@ export function PressableScale({
       disabled={disabled}
       onPressIn={(event) => {
         pressed.value = reduced ? withTiming(1, { duration: 90 }) : withSpring(1, SPRING_PRESS);
-        if (haptic) void Haptics.selectionAsync().catch(() => undefined);
+        if (haptic) tap();
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
