@@ -105,3 +105,14 @@ export interface Runtime {
   block: ActiveBlock | null;
   breakState: ActiveBreak | null;
 }
+
+export interface ExportFile {
+  app: 'awhile';
+  schemaVersion: 1;
+  exportedAt: number;
+  prefs: Prefs;
+  profile: LearningProfile;
+  sessions: Session[];
+  blocks: FocusBlockRecord[];
+  breaks: BreakRecord[];
+}
