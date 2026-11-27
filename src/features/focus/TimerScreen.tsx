@@ -1,0 +1,169 @@
+import { useEffect, useState } from 'react';
+import { Linking, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+
+import { useBackHandler } from '@/app/useBackHandler';
+import { MS } from '@/core/constants';
+import { formatClock, formatOvertime } from '@/core/format';
+import { snapshot } from '@/core/timer';
+import { finishBlock, pauseBlock, resumeBlock, updateLabel } from '@/controller/focusController';
+import { getPermissionStatus } from '@/services/notifications';
+import { useActiveBlock, usePrefs, useRuntime, useSession } from '@/store/selectors';
+import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
+import { useTheme } from '@/theme/ThemeProvider';
+import { Banner } from '@/ui/Banner';
+import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
+import { PressableScale } from '@/ui/PressableScale';
+import { Screen } from '@/ui/Screen';
+import { Text } from '@/ui/Text';
+import { TimerRing, type RingPhase } from '@/ui/TimerRing';
+import { FinishSheet } from './FinishSheet';
+import { LabelSheet } from './LabelSheet';
+import { useTicker } from './useTicker';
+
+export function TimerScreen() {
+  const { t } = useTheme();
+  const reduced = useReducedMotionPref();
+  const prefs = usePrefs();
+  const block = useActiveBlock();
+  const runtime = useRuntime();
+  const session = useSession(runtime.sessionId);
+  const now = useTicker(block !== null);
+  const [finishOpen, setFinishOpen] = useState(false);
+  const [labelOpen, setLabelOpen] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
+  const [dismissedId, setDismissedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!prefs.keepAwake) return undefined;
+    void activateKeepAwakeAsync('awhile-timer');
+    return () => {
+      void deactivateKeepAwake('awhile-timer');
+    };
+  }, [prefs.keepAwake]);
+
+  const blockId = block?.id ?? null;
+  useEffect(() => {
+    let active = true;
+    const frame = requestAnimationFrame(() => {
+      void getPermissionStatus().then((status) => {
+        if (active) setPermissionDenied(status === 'denied');
+      });
+    });
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [blockId]);
+
+  const snap = block === null ? null : snapshot(block, now);
+  const paused = block !== null && block.status === 'paused';
+  const overtime = snap?.phase === 'overtime';
+  const finished = snap?.phase === 'done';
+
+  useBackHandler(true, () => {
+    if (!overtime && !finished) setFinishOpen(true);
+    return true;
+  });
+
+  if (block === null || snap === null) return null;
+
+  const ringPhase: RingPhase = paused ? 'paused' : overtime ? 'overtime' : 'focus';
+  const display = formatClock(Math.ceil(snap.remainingMs / 1000));
+  const text = overtime ? formatOvertime(snap.overtimeMs) : display;
+  const stateLabel = paused ? 'PAUSED' : overtime ? 'OVERTIME' : 'FOCUS';
+  const sublabel = paused ? 'Paused' : overtime ? 'Your focus is still going' : 'Time remaining';
+
+  const handleFinish = () => {
+    if (overtime || finished) void finishBlock();
+    else setFinishOpen(true);
+  };
+
+  const showDeniedBanner = permissionDenied && dismissedId !== block.id;
+
+  return (
+    <Screen>
+      <View className="flex-1">
+        <View className="flex-row items-center justify-between py-1">
+          <View className="w-12" />
+          <PressableScale
+            haptic
+            accessibilityRole="button"
+            accessibilityLabel="Edit session label"
+            hitSlop={12}
+            onPress={() => setLabelOpen(true)}
+            style={{ backgroundColor: t.surfaceSubtle }}
+            className="h-12 w-12 items-center justify-center rounded-full">
+            <Icon name="more-horizontal" size={20} color={t.text} />
+          </PressableScale>
+        </View>
+
+        {showDeniedBanner ? (
+          <Banner
+            message="Alerts are off, so you won't be notified in the background. You'll still hear the cue if Awhile is open."
+            actionLabel="Open settings"
+            onAction={() => {
+              setDismissedId(block.id);
+              void Linking.openSettings().catch(() => undefined);
+            }}
+          />
+        ) : null}
+
+        <View className="items-center gap-2 pt-5">
+          <Text variant="micro" color={t.accent} uppercase>
+            {stateLabel}
+          </Text>
+          <Text variant="meta" numberOfLines={1}>
+            {session?.label || 'Focus session'}
+          </Text>
+        </View>
+
+        <View className="flex-1 items-center justify-center">
+          <TimerRing
+            size={248}
+            progress={snap.progress}
+            phase={ringPhase}
+            accessibilityLabel={`${stateLabel} ${text}`}>
+            <Animated.View key={text} entering={reduced ? undefined : FadeIn.duration(200)}>
+              <Text variant="timer" numeric adjustsFontSizeToFit>
+                {text}
+              </Text>
+            </Animated.View>
+          </TimerRing>
+          <Text variant="meta" className="mt-4">
+            {sublabel}
+          </Text>
+        </View>
+
+        <View className="gap-3 pb-2">
+          <Button
+            label={paused ? 'Resume' : 'Pause'}
+            onPress={() => void (paused ? resumeBlock() : pauseBlock())}
+          />
+          <Button label="Finish" variant="outline" onPress={handleFinish} />
+          {!overtime && !finished ? (
+            <Text variant="meta" className="text-center">
+              {block.extensionEnabled
+                ? `Extensions on · up to ${Math.round(block.ceilingMs / MS.minute)} min`
+                : 'Extensions off'}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+
+      <FinishSheet
+        visible={finishOpen}
+        onClose={() => setFinishOpen(false)}
+        onConfirm={() => void finishBlock()}
+      />
+      <LabelSheet
+        visible={labelOpen}
+        value={session?.label ?? ''}
+        onClose={() => setLabelOpen(false)}
+        onSave={(label) => void updateLabel(label)}
+      />
+    </Screen>
+  );
+}
