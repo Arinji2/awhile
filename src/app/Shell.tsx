@@ -7,6 +7,7 @@ import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { FocusFlow } from '@/features/focus/FocusFlow';
 import { HomeScreen } from '@/features/focus/HomeScreen';
+import { InsightsScreen } from '@/features/insights/InsightsScreen';
 import { useFlow } from '@/store/selectors';
 import { useUiStore } from '@/store/uiStore';
 import { Screen } from '@/ui/Screen';
@@ -42,6 +43,8 @@ export function Shell() {
       <Animated.View key={tab} className="flex-1" entering={entering} exiting={exiting}>
         {tab === 'focus' ? (
           <HomeScreen />
+        ) : tab === 'insights' ? (
+          <InsightsScreen />
         ) : (
           <Screen>
             <View className="flex-1 justify-center">
