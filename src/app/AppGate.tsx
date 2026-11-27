@@ -10,7 +10,7 @@ import { loadAll } from '@/store/persistence';
 import { useHydrated, usePrefs } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
-import { OnboardingScreen } from './OnboardingScreen';
+import { OnboardingScreen } from '@/features/onboarding/OnboardingScreen';
 import { Shell } from './Shell';
 
 export function AppGate() {
