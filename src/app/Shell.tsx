@@ -8,14 +8,11 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { FocusFlow } from '@/features/focus/FocusFlow';
 import { HomeScreen } from '@/features/focus/HomeScreen';
 import { InsightsScreen } from '@/features/insights/InsightsScreen';
+import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import { useFlow } from '@/store/selectors';
 import { useUiStore } from '@/store/uiStore';
-import { Screen } from '@/ui/Screen';
-import { Text } from '@/ui/Text';
 import { TabBar } from './TabBar';
 import { useBackHandler } from './useBackHandler';
-
-const TAB_TITLES = { focus: 'Focus', insights: 'Insights', settings: 'Settings' } as const;
 
 export function Shell() {
   const { t } = useTheme();
@@ -46,11 +43,7 @@ export function Shell() {
         ) : tab === 'insights' ? (
           <InsightsScreen />
         ) : (
-          <Screen>
-            <View className="flex-1 justify-center">
-              <Text variant="title">{TAB_TITLES[tab]}</Text>
-            </View>
-          </Screen>
+          <SettingsScreen />
         )}
       </Animated.View>
       <TabBar />

@@ -1,0 +1,326 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Linking, View } from 'react-native';
+import Constants from 'expo-constants';
+
+import { EXTENSION_CAP_OPTIONS_MIN } from '@/core/constants';
+import { formatClockTime } from '@/core/time';
+import type { ExtensionStyle, ThemeChoice } from '@/core/types';
+import { exportData, pickImportFile, type ImportSelection } from '@/services/dataIO';
+import { cancelPending, ensurePermission, scheduleTest } from '@/services/notifications';
+import { clearAllStorage, flushPersist } from '@/store/persistence';
+import { useFlow, usePrefs } from '@/store/selectors';
+import { useAppStore } from '@/store/useAppStore';
+import { useUiStore } from '@/store/uiStore';
+import { useTheme } from '@/theme/ThemeProvider';
+import { Banner } from '@/ui/Banner';
+import { Button } from '@/ui/Button';
+import { Chip } from '@/ui/Chip';
+import { Icon } from '@/ui/Icon';
+import { PressableScale } from '@/ui/PressableScale';
+import { Screen } from '@/ui/Screen';
+import { Segmented, type SegmentedOption } from '@/ui/Segmented';
+import { Text } from '@/ui/Text';
+import { ToggleRow } from '@/ui/ToggleRow';
+import { ConfirmSheet } from './ConfirmSheet';
+import { HardStopSheet } from './HardStopSheet';
+import { ImportSheet } from './ImportSheet';
+
+const THEMES: readonly SegmentedOption<ThemeChoice>[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'colorful', label: 'Colorful' },
+];
+const STYLES: readonly SegmentedOption<ExtensionStyle>[] = [
+  { value: 'gentle', label: 'Gentle' },
+  { value: 'standard', label: 'Standard' },
+  { value: 'more', label: 'More' },
+];
+
+type ImportData = Extract<ImportSelection, { ok: true }>;
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const { t } = useTheme();
+  return (
+    <View className="gap-2 py-3">
+      <Text variant="micro" uppercase color={t.textSecondary}>
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+function ActionRow({
+  label,
+  value,
+  onPress,
+  destructive = false,
+}: {
+  label: string;
+  value?: string;
+  onPress: () => void;
+  destructive?: boolean;
+}) {
+  const { t } = useTheme();
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ backgroundColor: t.surface }}
+      className="min-h-14 flex-row items-center justify-between gap-3 rounded-2xl px-4">
+      <Text variant="label" color={destructive ? t.danger : t.text}>
+        {label}
+      </Text>
+      <View className="flex-row items-center gap-1">
+        {value ? (
+          <Text variant="meta" color={t.textSecondary} numberOfLines={1}>
+            {value}
+          </Text>
+        ) : null}
+        <Icon name="chevron-right" size={18} color={t.textSecondary} />
+      </View>
+    </PressableScale>
+  );
+}
+
+export function SettingsScreen() {
+  const { t } = useTheme();
+  const prefs = usePrefs();
+  const flow = useFlow();
+  const [hardStopOpen, setHardStopOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importSelection, setImportSelection] = useState<ImportData | null>(null);
+  const [confirm, setConfirm] = useState<'reset' | 'delete' | null>(null);
+  const [notice, setNotice] = useState<{ message: string; tone: 'info' | 'warn' } | null>(null);
+  const [alertDenied, setAlertDenied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) clearTimeout(timer.current);
+    },
+    []
+  );
+
+  const showNotice = (message: string, tone: 'info' | 'warn' = 'info') => {
+    setNotice({ message, tone });
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setNotice(null), 2000);
+  };
+
+  const patch = useAppStore.getState().patchPrefs;
+
+  const hardStopLabel =
+    prefs.hardStop.mode === 'off'
+      ? 'Off'
+      : prefs.hardStop.mode === 'noExtend'
+        ? 'Never extend past planned time'
+        : `Stop at ${formatClockTime(prefs.hardStop.minutesOfDay)}`;
+
+  const testAlert = async () => {
+    const permission = await ensurePermission();
+    if (permission === 'denied') {
+      setAlertDenied(true);
+      return;
+    }
+    await scheduleTest(useAppStore.getState().prefs);
+    showNotice('Test alert scheduled.');
+  };
+
+  const exportNow = () => {
+    void exportData(useAppStore.getState()).then((error) => {
+      showNotice(error ?? 'Exported', error === null ? 'info' : 'warn');
+    });
+  };
+
+  const importNow = async () => {
+    if (flow.kind !== 'idle') {
+      showNotice('Finish your current focus before importing.', 'warn');
+      return;
+    }
+    const result = await pickImportFile();
+    if (!result.ok) {
+      if (result.canceled) return;
+      showNotice(result.error, 'warn');
+      return;
+    }
+    setImportSelection(result);
+    setImportOpen(true);
+  };
+
+  const applyImport = (mode: 'merge' | 'replace') => {
+    if (importSelection === null) return;
+    const selection = importSelection;
+    if (mode === 'merge') useAppStore.getState().importMerge(selection.data);
+    else useAppStore.getState().importReplace(selection.data);
+    setImportOpen(false);
+    setImportSelection(null);
+    void flushPersist().then(() => showNotice(`Imported ${selection.summary.blocks} blocks`));
+  };
+
+  const deleteAll = async () => {
+    await cancelPending();
+    await clearAllStorage();
+    useAppStore.getState().wipeAll();
+    useUiStore.getState().setTab('focus');
+    showNotice('All data deleted.');
+  };
+
+  return (
+    <Screen scroll contentContainerStyle={{ paddingBottom: 32 }}>
+      <View className="gap-2 py-4">
+        <Text variant="title">Settings</Text>
+        {notice ? <Banner message={notice.message} tone={notice.tone} /> : null}
+        {alertDenied ? (
+          <Banner
+            tone="warn"
+            message="Alerts are off. Allow notifications in system settings to receive them."
+            actionLabel="Open settings"
+            onAction={() => {
+              setAlertDenied(false);
+              void Linking.openSettings().catch(() => undefined);
+            }}
+          />
+        ) : null}
+
+        <Section title="Appearance">
+          <Segmented options={THEMES} value={prefs.theme} onChange={(theme) => patch({ theme })} />
+        </Section>
+
+        <Section title="Surprise Extension">
+          <ToggleRow
+            label="Surprise Extension"
+            value={prefs.extensionEnabled}
+            onValueChange={(extensionEnabled) => patch({ extensionEnabled })}
+          />
+          <Text variant="meta" color={t.textSecondary}>
+            Gentle leans toward shorter, rarer extensions. More leans longer. All are capped.
+          </Text>
+          <Segmented
+            options={STYLES}
+            value={prefs.extensionStyle}
+            onChange={(extensionStyle) => patch({ extensionStyle })}
+          />
+          <Text variant="meta" color={t.textSecondary}>
+            Also limited to 25% of your planned time.
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {EXTENSION_CAP_OPTIONS_MIN.map((minutes) => (
+              <Chip
+                key={minutes}
+                label={`${minutes} min`}
+                selected={prefs.extensionCapMin === minutes}
+                onPress={() => patch({ extensionCapMin: minutes })}
+              />
+            ))}
+          </View>
+          <ActionRow
+            label="Hard stop"
+            value={hardStopLabel}
+            onPress={() => setHardStopOpen(true)}
+          />
+        </Section>
+
+        <Section title="Timer">
+          <ToggleRow
+            label="Completion sound"
+            value={prefs.sound}
+            onValueChange={(sound) => patch({ sound })}
+          />
+          <ToggleRow
+            label="Haptics"
+            value={prefs.haptics}
+            onValueChange={(haptics) => patch({ haptics })}
+          />
+          <ToggleRow
+            label="Keep screen on while timing"
+            value={prefs.keepAwake}
+            onValueChange={(keepAwake) => patch({ keepAwake })}
+          />
+          <Button
+            label="Send test alert in 5 seconds"
+            variant="secondary"
+            onPress={() => void testAlert()}
+          />
+        </Section>
+
+        <Section title="Accessibility">
+          <ToggleRow
+            label="Reduce motion"
+            sublabel="Also follows your system setting."
+            value={prefs.reduceMotion}
+            onValueChange={(reduceMotion) => patch({ reduceMotion })}
+          />
+          <ToggleRow
+            label="High contrast"
+            value={prefs.highContrast}
+            onValueChange={(highContrast) => patch({ highContrast })}
+          />
+        </Section>
+
+        <Section title="Privacy & data">
+          <Text variant="body" color={t.textSecondary}>
+            Everything stays on this device. Awhile has no account, no analytics, and doesn&apos;t
+            monitor what you do.
+          </Text>
+          <Button label="Export data" variant="secondary" icon="share" onPress={exportNow} />
+          <Button label="Import data" variant="secondary" onPress={() => void importNow()} />
+          <Button
+            label="Reset personalisation"
+            variant="secondary"
+            onPress={() => setConfirm('reset')}
+          />
+          <Button label="Delete all data" variant="danger" onPress={() => setConfirm('delete')} />
+        </Section>
+
+        <Section title="About">
+          <View className="flex-row items-baseline justify-between">
+            <Text variant="label">awhile</Text>
+            <Text variant="meta" color={t.textSecondary}>
+              {Constants.expoConfig?.version ?? '1.0.0'}
+            </Text>
+          </View>
+          <Text variant="meta" color={t.textSecondary}>
+            Stay a little longer.
+          </Text>
+        </Section>
+      </View>
+
+      <HardStopSheet
+        visible={hardStopOpen}
+        hardStop={prefs.hardStop}
+        onClose={() => setHardStopOpen(false)}
+        onApply={(hardStop) => patch({ hardStop })}
+      />
+      <ImportSheet
+        visible={importOpen}
+        selection={importSelection}
+        onClose={() => setImportOpen(false)}
+        onMerge={() => applyImport('merge')}
+        onReplace={() => applyImport('replace')}
+      />
+      <ConfirmSheet
+        visible={confirm === 'reset'}
+        title="Reset personalisation?"
+        message="This restores the default extension learning. Your history stays."
+        confirmLabel="Reset"
+        onClose={() => setConfirm(null)}
+        onConfirm={() => {
+          useAppStore.getState().resetProfile();
+          showNotice('Personalisation reset.');
+        }}
+      />
+      <ConfirmSheet
+        visible={confirm === 'delete'}
+        title="Delete all data?"
+        message="This permanently removes every session and setting on this device."
+        confirmLabel="Delete everything"
+        destructive
+        onClose={() => setConfirm(null)}
+        onConfirm={() => void deleteAll()}
+      />
+    </Screen>
+  );
+}
