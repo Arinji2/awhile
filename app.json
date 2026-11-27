@@ -3,39 +3,45 @@
     "name": "awhile",
     "slug": "awhile",
     "version": "1.0.0",
-
-    "web": {
-      "favicon": "./assets/favicon.png"
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "assetBundlePatterns": ["**/*"],
+    "experiments": { "tsconfigPaths": true },
+    "web": { "favicon": "./assets/favicon.png" },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.awhile.focus"
     },
-
-    "experiments": {
-      "tsconfigPaths": true
+    "android": {
+      "package": "app.awhile.focus",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#477B63"
+      },
+      "permissions": ["POST_NOTIFICATIONS", "USE_EXACT_ALARM", "VIBRATE"]
     },
-
     "plugins": [
       [
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#F7F8F5",
+          "imageWidth": 160,
+          "dark": { "image": "./assets/splash-dark.png", "backgroundColor": "#090C0B" }
         }
-      ]
-    ],
-
-    "orientation": "portrait",
-    "icon": "./assets/icon.png",
-
-    "userInterfaceStyle": "light",
-
-    "assetBundlePatterns": ["**/*"],
-    "ios": {
-      "supportsTablet": true
-    },
-    "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      }
-    }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#477B63",
+          "sounds": ["./assets/sounds/chime.wav"]
+        }
+      ],
+      "expo-sharing",
+      "expo-document-picker",
+      "expo-audio"
+    ]
   }
 }
