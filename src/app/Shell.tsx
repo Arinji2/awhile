@@ -5,6 +5,8 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { DUR } from '@/theme/motion';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
+import { FocusFlow } from '@/features/focus/FocusFlow';
+import { HomeScreen } from '@/features/focus/HomeScreen';
 import { useFlow } from '@/store/selectors';
 import { useUiStore } from '@/store/uiStore';
 import { Screen } from '@/ui/Screen';
@@ -33,25 +35,20 @@ export function Shell() {
   const entering = reduced ? undefined : FadeIn.duration(DUR.base);
   const exiting = reduced ? undefined : FadeOut.duration(DUR.fast);
 
-  if (flow.kind !== 'idle') {
-    return (
-      <Screen>
-        <View className="flex-1 items-center justify-center gap-2">
-          <Text variant="heading">Focus flow</Text>
-          <Text variant="meta">{flow.kind}</Text>
-        </View>
-      </Screen>
-    );
-  }
+  if (flow.kind !== 'idle') return <FocusFlow />;
 
   return (
     <View className="flex-1" style={{ backgroundColor: t.background }}>
       <Animated.View key={tab} className="flex-1" entering={entering} exiting={exiting}>
-        <Screen>
-          <View className="flex-1 justify-center">
-            <Text variant="title">{TAB_TITLES[tab]}</Text>
-          </View>
-        </Screen>
+        {tab === 'focus' ? (
+          <HomeScreen />
+        ) : (
+          <Screen>
+            <View className="flex-1 justify-center">
+              <Text variant="title">{TAB_TITLES[tab]}</Text>
+            </View>
+          </Screen>
+        )}
       </Animated.View>
       <TabBar />
     </View>

@@ -21,10 +21,19 @@ export function useTicker(enabled: boolean): number {
         lastSecond = second;
         setNow(current);
       }
-      const active = useAppStore.getState().runtime.block;
+      const state = useAppStore.getState();
+      const active = state.runtime.block;
       if (active !== null) {
         const snap = snapshot(active, current);
         if (snap.phase === 'done') void reconcile(current, 'tick');
+      }
+      const activeBreak = state.runtime.breakState;
+      if (
+        activeBreak !== null &&
+        activeBreak.plannedMs !== null &&
+        current >= activeBreak.startedAt + activeBreak.plannedMs
+      ) {
+        void reconcile(current, 'tick');
       }
     };
 
