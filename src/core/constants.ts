@@ -1,0 +1,13 @@
+export const SCHEMA_VERSION = 1;
+export const MS = { second: 1000, minute: 60_000, hour: 3_600_000, day: 86_400_000 } as const;
+export const DURATION_PRESETS_MIN = [15, 25, 45, 60] as const;
+export const MIN_DURATION_MIN = 1;
+export const MAX_DURATION_MIN = 240;
+export const BREAK_PRESETS_MIN = [5, 10, 15] as const;
+export const EXTENSION_CAP_OPTIONS_MIN = [3, 5, 10, 15, 20] as const;
+export const GLOBAL_MAX_EXTENSION_MIN = 20;
+export const EXTENSION_FRACTION_OF_PLANNED = 0.25;
+export const MIN_TRACKED_MS_TO_KEEP = 5_000;
+export const LABEL_MAX_LENGTH = 40;
+export const STEP_MIN = -3;
+export const STEP_MAX = 2;

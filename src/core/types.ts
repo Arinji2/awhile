@@ -1,0 +1,107 @@
+export type Rating = 'liked' | 'okay' | 'too_much';
+export type EndReason = 'completed' | 'early' | 'hard_stop';
+export type ThemeChoice = 'system' | 'light' | 'dark' | 'colorful';
+export type ThemeName = 'light' | 'dark' | 'colorful';
+export type ExtensionStyle = 'gentle' | 'standard' | 'more';
+export type HardStop =
+  | { readonly mode: 'off' }
+  | { readonly mode: 'noExtend' }
+  | { readonly mode: 'time'; readonly minutesOfDay: number };
+
+export interface Prefs {
+  onboarded: boolean;
+  theme: ThemeChoice;
+  extensionEnabled: boolean;
+  extensionStyle: ExtensionStyle;
+  extensionCapMin: number;
+  hardStop: HardStop;
+  sound: boolean;
+  haptics: boolean;
+  keepAwake: boolean;
+  reduceMotion: boolean;
+  highContrast: boolean;
+  lastDurationMin: number;
+}
+
+export interface RatingEvent {
+  readonly rating: Rating;
+  readonly at: number;
+}
+
+export interface LearningProfile {
+  step: number;
+  ratings: RatingEvent[];
+}
+
+export interface Session {
+  id: string;
+  startedAt: number;
+  endedAt: number | null;
+  label: string;
+}
+
+export interface FocusBlockRecord {
+  id: string;
+  sessionId: string;
+  plannedMs: number;
+  startedAt: number;
+  endedAt: number;
+  activeMs: number;
+  pausedMs: number;
+  extensionEnabled: boolean;
+  extensionSelectedMs: number;
+  endReason: EndReason;
+  rating: Rating | null;
+  ratedAt: number | null;
+}
+
+export interface BreakRecord {
+  id: string;
+  sessionId: string;
+  startedAt: number;
+  endedAt: number;
+  plannedMs: number | null;
+  durationMs: number;
+}
+
+export interface PauseInterval {
+  start: number;
+  end: number | null;
+}
+
+export interface ActiveBlock {
+  id: string;
+  sessionId: string;
+  plannedMs: number;
+  extensionMs: number;
+  ceilingMs: number;
+  extensionEnabled: boolean;
+  startedAt: number;
+  status: 'running' | 'paused';
+  activeMsAccrued: number;
+  lastResumedAt: number | null;
+  pauses: PauseInterval[];
+  hardStopAt: number | null;
+}
+
+export interface ActiveBreak {
+  id: string;
+  sessionId: string;
+  startedAt: number;
+  plannedMs: number | null;
+}
+
+export type Flow =
+  | { kind: 'idle' }
+  | { kind: 'block' }
+  | { kind: 'result'; blockId: string }
+  | { kind: 'break' }
+  | { kind: 'ready' }
+  | { kind: 'summary'; sessionId: string };
+
+export interface Runtime {
+  flow: Flow;
+  sessionId: string | null;
+  block: ActiveBlock | null;
+  breakState: ActiveBreak | null;
+}
