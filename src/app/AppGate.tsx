@@ -1,0 +1,56 @@
+import { useCallback, useEffect, useRef } from 'react';
+import Feather from '@expo/vector-icons/Feather';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
+import { View } from 'react-native';
+
+import { initLifecycle } from '@/controller/lifecycle';
+import { createDefaultSnapshot } from '@/store/defaults';
+import { loadAll } from '@/store/persistence';
+import { useHydrated, usePrefs } from '@/store/selectors';
+import { useAppStore } from '@/store/useAppStore';
+import { useUiStore } from '@/store/uiStore';
+import { OnboardingScreen } from './OnboardingScreen';
+import { Shell } from './Shell';
+
+export function AppGate() {
+  const [fontsLoaded] = useFonts(Feather.font);
+  const hydrated = useHydrated();
+  const onboarded = usePrefs().onboarded;
+  const started = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    void loadAll()
+      .then((snapshot) => {
+        if (!active) return;
+        useAppStore.getState().hydrate(snapshot);
+        useUiStore.getState().initDraft(snapshot.prefs.lastDurationMin);
+      })
+      .catch(() => {
+        if (!active) return;
+        useAppStore.getState().hydrate(createDefaultSnapshot());
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!fontsLoaded || !hydrated || started.current) return;
+    started.current = true;
+    initLifecycle();
+  }, [fontsLoaded, hydrated]);
+
+  const handleLayout = useCallback(() => {
+    if (fontsLoaded && hydrated) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [fontsLoaded, hydrated]);
+
+  if (!fontsLoaded || !hydrated) return null;
+
+  return (
+    <View className="flex-1" onLayout={handleLayout}>
+      {onboarded ? <Shell /> : <OnboardingScreen />}
+    </View>
+  );
+}
