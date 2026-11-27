@@ -136,6 +136,7 @@ export function WeekChart({ daily, weekStart, todayKey, selected, onSelect }: We
               accessibilityLabel={`${DAY_LABELS[index] ?? ''} ${formatDuration(
                 daily.get(entry.dayKey)?.focusMs ?? 0
               )}`}
+              accessibilityState={{ selected: selected === index }}
               onPress={() => onSelect(index)}
               className="flex-1"
             />

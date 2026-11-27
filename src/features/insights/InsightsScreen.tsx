@@ -90,6 +90,7 @@ export function InsightsScreen() {
             haptic
             accessibilityRole="button"
             accessibilityLabel="Previous week"
+            accessibilityState={{ disabled: false }}
             hitSlop={12}
             onPress={() => {
               setSelectedBar(null);

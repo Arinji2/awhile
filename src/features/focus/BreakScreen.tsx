@@ -50,7 +50,12 @@ export function BreakScreen() {
           accessibilityLabel={`${label} ${value}`}
           style={[breathing, { backgroundColor: t.accentSoft }]}
           className="h-64 w-64 items-center justify-center rounded-full">
-          <Text variant="timer" numeric adjustsFontSizeToFit color={t.text}>
+          <Text
+            variant="timer"
+            numeric
+            adjustsFontSizeToFit
+            color={t.text}
+            style={{ fontSize: 56 }}>
             {value}
           </Text>
         </Animated.View>

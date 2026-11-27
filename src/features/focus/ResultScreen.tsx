@@ -130,6 +130,7 @@ export function ResultScreen() {
                 <PressableScale
                   accessibilityRole="button"
                   accessibilityLabel="Skip feedback"
+                  accessibilityState={{ disabled: rated }}
                   disabled={rated}
                   onPress={() => {
                     void rateBlock(block.id, null);

@@ -26,7 +26,8 @@ export const TOKENS: Record<ThemeName, Tokens> = {
     surface: '#FFFFFF',
     surfaceSubtle: '#EEF1ED',
     text: '#17201B',
-    textSecondary: '#69756E',
+    // Darkened from #69756E so secondary text also clears 4.5:1 on surfaceSubtle.
+    textSecondary: '#626D66',
     border: '#DCE3DD',
     accent: '#477B63',
     accentSoft: '#E4EEE7',
@@ -60,7 +61,8 @@ export const TOKENS: Record<ThemeName, Tokens> = {
     surface: '#FFFFFF',
     surfaceSubtle: '#EBE5F5',
     text: '#28243A',
-    textSecondary: '#77718A',
+    // Darkened from #77718A so secondary text clears 4.5:1 on surfaceSubtle and background.
+    textSecondary: '#68627D',
     border: '#DCD5E9',
     accent: '#7767C9',
     accentSoft: '#EAE5F8',

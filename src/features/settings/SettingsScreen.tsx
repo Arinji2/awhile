@@ -154,7 +154,10 @@ export function SettingsScreen() {
     if (importSelection === null) return;
     const selection = importSelection;
     if (mode === 'merge') useAppStore.getState().importMerge(selection.data);
-    else useAppStore.getState().importReplace(selection.data);
+    else {
+      useAppStore.getState().importReplace(selection.data);
+      useUiStore.getState().initDraft(selection.data.prefs.lastDurationMin);
+    }
     setImportOpen(false);
     setImportSelection(null);
     void flushPersist().then(() => showNotice(`Imported ${selection.summary.blocks} blocks`));
