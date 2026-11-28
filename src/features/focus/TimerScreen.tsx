@@ -140,8 +140,12 @@ export function TimerScreen() {
                 onSave: (label) => void updateLabel(label),
               })
             }
-            style={{ backgroundColor: t.surfaceSubtle }}
-            className="h-12 w-12 items-center justify-center rounded-full">
+            style={{
+              backgroundColor: t.surfaceLowest,
+              borderColor: t.outlineVariant,
+              borderWidth: 1,
+            }}
+            className="h-11 w-11 items-center justify-center rounded-full">
             <Icon name="more-horizontal" size={20} color={t.text} />
           </PressableScale>
         </View>
@@ -157,43 +161,63 @@ export function TimerScreen() {
           />
         ) : null}
 
-        <View className="items-center gap-2 pt-5">
-          <Text variant="micro" color={t.accent} uppercase>
-            {stateLabel}
-          </Text>
+        <View className="flex-row items-center gap-3 pt-8">
+          <View
+            className="h-8 flex-row items-center gap-2 rounded-full px-3"
+            style={{ backgroundColor: t.surfaceVariant }}>
+            <View className="h-2 w-2 rounded-full" style={{ backgroundColor: t.brandApricot }} />
+            <Text variant="micro" color={t.accent}>
+              {stateLabel}
+            </Text>
+          </View>
           <Text variant="meta" numberOfLines={1}>
             {session?.label || 'Focus session'}
           </Text>
         </View>
 
         <View className="flex-1 items-center justify-center">
-          <Animated.View style={ringPopStyle}>
-            <TimerRing
-              size={ringSize}
-              progress={snap.progress}
-              phase={ringPhase}
-              accessibilityLabel={`${stateLabel} ${text}`}>
-              <Animated.View style={[styles.numeralLayer, dimStyle]}>
-                <TimerText value={text} size={ringSize} />
-              </Animated.View>
-            </TimerRing>
-          </Animated.View>
-          <Text variant="meta" className="mt-4">
-            {sublabel}
-          </Text>
+          <View className="relative items-center justify-center">
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                width: ringSize * 0.92,
+                height: ringSize * 0.92,
+                borderRadius: ringSize * 0.46,
+                backgroundColor: t.secondaryContainer,
+                opacity: 0.16,
+              }}
+            />
+            <Animated.View style={ringPopStyle}>
+              <TimerRing
+                size={ringSize}
+                progress={snap.progress}
+                phase={ringPhase}
+                accessibilityLabel={`${stateLabel} ${text}`}>
+                <Animated.View style={[styles.numeralLayer, dimStyle, { gap: 4 }]}>
+                  <TimerText value={text} size={ringSize} />
+                  <Text variant="meta">{sublabel}</Text>
+                </Animated.View>
+              </TimerRing>
+            </Animated.View>
+          </View>
         </View>
 
-        <View className="gap-3 pb-2">
-          <Button
-            label={paused ? 'Resume' : 'Pause'}
-            onPress={() => void (paused ? resumeBlock() : pauseBlock())}
-          />
-          <Button label="Finish" variant="outline" onPress={handleFinish} />
-          {!finished ? (
-            <Text variant="meta" className="text-center">
+        <View className="gap-3 pb-10">
+          <View
+            className="mb-1 h-10 flex-row items-center justify-center gap-2 self-center rounded-full border px-4"
+            style={{ backgroundColor: t.accentSoft, borderColor: t.outlineVariant }}>
+            <Icon name="star" size={18} color={t.accentSecondary} />
+            <Text variant="meta" color={t.textSecondary}>
               {block.extensionEnabled ? 'Surprise on' : 'Surprise off'}
             </Text>
-          ) : null}
+          </View>
+          <Button
+            label={paused ? 'Resume' : 'Pause'}
+            icon={paused ? 'play' : 'pause'}
+            onPress={() => void (paused ? resumeBlock() : pauseBlock())}
+          />
+          <Button label="Finish" variant="text" style={{ height: 48 }} onPress={handleFinish} />
         </View>
       </View>
     </Screen>

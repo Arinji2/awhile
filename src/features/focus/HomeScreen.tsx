@@ -6,6 +6,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { DURATION_PRESETS_MIN, LABEL_MAX_LENGTH, MS } from '@/core/constants';
 import { formatClock, formatDuration } from '@/core/format';
@@ -30,6 +31,24 @@ import { TimerRing } from '@/ui/TimerRing';
 import { TimerText } from '@/ui/TimerText';
 import { ToggleRow } from '@/ui/ToggleRow';
 import { useKeyboardHeight } from '@/ui/useKeyboardHeight';
+
+function BrandMark() {
+  const { t } = useTheme();
+  return (
+    <View className="flex-row items-center gap-2">
+      <Svg width={24} height={24} viewBox="0 0 28 28" fill="none">
+        <Path
+          d="M23.5 14A9.5 9.5 0 1 1 18.2 5.45"
+          stroke={t.accent}
+          strokeWidth={3.2}
+          strokeLinecap="round"
+        />
+        <Circle cx={21.5} cy={7.5} r={2.5} fill={t.brandApricot} />
+      </Svg>
+      <Text variant="heading">awhile</Text>
+    </View>
+  );
+}
 
 export function HomeScreen() {
   const { t } = useTheme();
@@ -113,22 +132,21 @@ export function HomeScreen() {
           contentContainerStyle={{
             flexGrow: 1,
             paddingHorizontal: 20,
-            paddingTop: 8,
-            paddingBottom: keyboard > 0 ? keyboard + 12 : 12,
+            paddingTop: 32,
+            paddingBottom: keyboard > 0 ? keyboard + 16 : 16,
           }}>
           <View className="gap-5 pb-3">
-            <Text
-              variant="label"
-              className="text-[22px]"
-              style={{ letterSpacing: -0.5, color: t.text }}
-              accessibilityRole="header">
-              awhile
-            </Text>
+            <View className="flex-row items-center justify-between">
+              <BrandMark />
+              {todayMs > 0 ? (
+                <Text variant="meta">Today · {formatDuration(todayMs)} tracked</Text>
+              ) : (
+                <View className="w-10" />
+              )}
+            </View>
 
-            <View className="gap-4">
-              <Text variant="title" style={{ fontSize: 25, letterSpacing: -0.3 }}>
-                What would you like to focus on?
-              </Text>
+            <View className="gap-3">
+              <Text variant="title">What would you like to focus on?</Text>
               <TextInput
                 value={draftLabel}
                 onChangeText={setDraftLabel}
@@ -136,13 +154,18 @@ export function HomeScreen() {
                 placeholderTextColor={t.textSecondary}
                 maxLength={LABEL_MAX_LENGTH}
                 returnKeyType="done"
-                accessibilityLabel="Focus label"
-                style={{ backgroundColor: t.surfaceSubtle, color: t.text }}
-                className="h-[52px] rounded-2xl px-4 text-base"
+                accessibilityLabel="Session focus label"
+                style={{
+                  backgroundColor: t.surfaceLowest,
+                  borderColor: t.outlineVariant,
+                  color: t.text,
+                  borderWidth: 1,
+                }}
+                className="h-12 rounded-2xl px-4 text-base"
               />
             </View>
 
-            <View className="items-center py-1">
+            <View className="items-center py-2">
               <TimerRing
                 size={ringSize}
                 progress={sweep}
@@ -153,9 +176,11 @@ export function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Change duration, ${formatClock(duration * MS.minute)}`}
                   onPress={openCustomDuration}
-                  style={{ padding: 12, width: '100%' }}>
-                  <Animated.View style={[pulseStyle, { width: '100%' }]}>
+                  style={{ width: '100%' }}>
+                  <Animated.View
+                    style={[pulseStyle, { width: '100%', alignItems: 'center', gap: 4 }]}>
                     <TimerText value={formatClock(duration * MS.minute)} size={ringSize} />
+                    <Text variant="meta">Tap to adjust</Text>
                   </Animated.View>
                 </PressableScale>
               </TimerRing>
@@ -180,7 +205,7 @@ export function HomeScreen() {
               />
             </ScrollView>
 
-            <View className="flex-row items-center gap-2">
+            <View className="flex-row items-center gap-3">
               <View className="flex-1">
                 <ToggleRow
                   label="Surprise Extension"
@@ -197,16 +222,15 @@ export function HomeScreen() {
                 accessibilityLabel="About Surprise Extension"
                 hitSlop={12}
                 onPress={() => open('extensionInfo', {})}
-                className="h-12 w-12 items-center justify-center rounded-full">
-                <Icon name="info" size={20} color={t.textSecondary} />
+                style={{
+                  backgroundColor: t.surfaceLowest,
+                  borderColor: t.outlineVariant,
+                  borderWidth: 1,
+                }}
+                className="h-9 w-9 items-center justify-center rounded-full">
+                <Icon name="info" size={17} color={t.outline} />
               </PressableScale>
             </View>
-
-            {todayMs > 0 ? (
-              <Text variant="meta" className="text-center">
-                Today · {formatDuration(todayMs)} tracked
-              </Text>
-            ) : null}
           </View>
         </ScrollView>
 

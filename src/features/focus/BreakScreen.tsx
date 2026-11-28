@@ -13,12 +13,13 @@ import { useActiveBreak } from '@/store/selectors';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TimerText } from '@/ui/TimerText';
 import { useTicker } from './useTicker';
 
-const BREAK_SIZE = 256;
+const BREAK_SIZE = 240;
 
 export function BreakScreen() {
   const { t } = useTheme();
@@ -47,7 +48,16 @@ export function BreakScreen() {
 
   return (
     <Screen>
-      <View className="flex-1 items-center justify-center gap-8">
+      <View className="flex-1 items-center justify-center gap-6 pb-10 pt-10">
+        <View
+          className="h-8 flex-row items-center gap-2 rounded-full border px-4"
+          style={{ backgroundColor: t.surfaceContainer, borderColor: t.outlineVariant }}>
+          <Icon name="sun" size={16} color={t.accentSecondary} />
+          <Text variant="micro" color={t.textSecondary}>
+            RESTING
+          </Text>
+        </View>
+
         <Animated.View
           accessibilityRole="timer"
           accessibilityLabel={`${label} ${value}`}
@@ -56,19 +66,25 @@ export function BreakScreen() {
             {
               width: BREAK_SIZE,
               height: BREAK_SIZE,
+              borderRadius: BREAK_SIZE / 2,
+              backgroundColor: t.surfaceVariant,
+              borderColor: t.accent,
+              borderWidth: 2,
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: BREAK_SIZE / 2,
-              backgroundColor: t.accentSoft,
+              gap: 8,
             },
           ]}>
-          <TimerText value={value} size={BREAK_SIZE} color={t.text} />
+          <Text variant="micro" color={t.accent} uppercase>
+            {label}
+          </Text>
+          <TimerText value={value} size={BREAK_SIZE} />
         </Animated.View>
-        <Text variant="meta">{label}</Text>
-        <Text variant="meta" color={t.textSecondary}>
+
+        <Text variant="meta" color={t.textSecondary} className="text-center">
           Breaks don&apos;t count as focus time.
         </Text>
-        <Button label="End break" onPress={() => void endBreak()} />
+        <Button label="End break" variant="secondary" onPress={() => void endBreak()} />
       </View>
     </Screen>
   );

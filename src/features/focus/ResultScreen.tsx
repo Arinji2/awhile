@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 
 import { MS } from '@/core/constants';
-import { formatDuration } from '@/core/format';
+import { formatDuration, formatMinutes } from '@/core/format';
 import type { Rating } from '@/core/types';
 import {
   finishSession,
@@ -67,29 +67,51 @@ export function ResultScreen() {
     <Screen scroll>
       <View className="flex-1 gap-6 py-4">
         <View className="items-center gap-4">
-          <TimerRing
-            size={120}
-            progress={1}
-            phase="complete"
-            animationMs={400}
-            accessibilityLabel="Block complete">
-            <Icon name="check" size={40} color={t.success} />
-          </TimerRing>
-          <Text variant="heading" className="text-center">
+          <Animated.View
+            entering={reduced ? undefined : ZoomIn.duration(550)}
+            style={{ position: 'relative' }}>
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                inset: 8,
+                borderRadius: 999,
+                borderColor: t.outlineVariant,
+                borderWidth: 2,
+                opacity: 0.6,
+              }}
+            />
+            <TimerRing
+              size={120}
+              progress={1}
+              phase="complete"
+              animationMs={400}
+              accessibilityLabel="Block complete">
+              <View
+                className="h-12 w-12 items-center justify-center rounded-full"
+                style={{ backgroundColor: t.surfaceVariant }}>
+                <Icon name="check" size={28} color={t.accent} />
+              </View>
+            </TimerRing>
+          </Animated.View>
+          <Text variant="title" className="text-center">
             {headline}
           </Text>
           {showFeedback ? (
-            <Text variant="meta" color={t.accent} className="text-center">
-              {formatDuration(extraMs)} quietly added along the way.
+            <Text variant="meta" color={t.accentSecondary} className="text-center">
+              {formatMinutes(extraMs / MS.minute)} quietly added along the way.
             </Text>
           ) : null}
         </View>
 
-        <View className="gap-5">
-          <Animated.View entering={reduced ? undefined : FadeInDown.delay(0).duration(DUR.base)}>
+        <View
+          className="gap-4 rounded-3xl border p-5"
+          style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
+          <Animated.View entering={reduced ? undefined : FadeInDown.delay(80).duration(DUR.base)}>
             <MetricPair label="Tracked focus" value={formatDuration(trackedMs)} variant="primary" />
           </Animated.View>
-          <Animated.View entering={reduced ? undefined : FadeInDown.delay(60).duration(DUR.base)}>
+          <View style={{ height: 1, backgroundColor: t.outlineVariant, opacity: 0.6 }} />
+          <Animated.View entering={reduced ? undefined : FadeInDown.delay(160).duration(DUR.base)}>
             <View className="flex-row gap-8">
               <MetricPair label="Planned" value={formatDuration(block.plannedMs)} />
               {showFeedback ? (
@@ -100,7 +122,9 @@ export function ResultScreen() {
         </View>
 
         {showFeedback ? (
-          <View className="gap-3 rounded-2xl p-4" style={{ backgroundColor: t.surface }}>
+          <View
+            className="gap-3 rounded-3xl border p-4"
+            style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
             <Text variant="label">How did the extra time feel?</Text>
             <View className="flex-row gap-2">
               {RATINGS.map((rating) => {
@@ -157,8 +181,6 @@ export function ResultScreen() {
         <View className="gap-2">
           <Button
             label="Take a break"
-            variant="secondary"
-            style={{ height: 48 }}
             onPress={() => {
               beforeNext();
               open('break', { onSelect: (minutes) => void startBreak(minutes) });
@@ -175,8 +197,8 @@ export function ResultScreen() {
           />
           <Button
             label="Finish session"
-            variant="secondary"
-            style={{ height: 48 }}
+            variant="text"
+            style={{ height: 44 }}
             onPress={() => {
               beforeNext();
               void finishSession();

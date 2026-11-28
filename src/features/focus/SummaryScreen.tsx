@@ -7,7 +7,9 @@ import { leaveSummary, startAnotherSession } from '@/controller/focusController'
 import { useFlow, useSession, useSessionBlocks, useSessionBreaks } from '@/store/selectors';
 import { DUR } from '@/theme/motion';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
+import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
 import { MetricPair } from '@/ui/MetricPair';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -19,6 +21,7 @@ interface Row {
 }
 
 export function SummaryScreen() {
+  const { t } = useTheme();
   const reduced = useReducedMotionPref();
   const flow = useFlow();
   const sessionId = flow.kind === 'summary' ? flow.sessionId : null;
@@ -39,12 +42,41 @@ export function SummaryScreen() {
 
   return (
     <Screen scroll>
-      <View className="flex-1 gap-6 py-4">
-        <Text variant="heading" className="text-center">
-          Session complete.
-        </Text>
+      <View className="relative flex-1 gap-6 pb-8 pt-12">
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: -64,
+            right: -48,
+            width: 256,
+            height: 256,
+            borderRadius: 128,
+            backgroundColor: t.secondaryContainer,
+            opacity: reduced ? 0.18 : 0.24,
+          }}
+        />
+        <View className="items-center gap-2">
+          <View
+            className="flex-row items-center gap-2 rounded-full px-3 py-1"
+            style={{ backgroundColor: t.surfaceVariant }}>
+            <Icon name="check-circle" size={16} color={t.accent} />
+            <Text variant="micro" color={t.accent}>
+              SESSION WRAPPED
+            </Text>
+          </View>
+          <Text variant="title" className="text-center">
+            Session complete.
+          </Text>
+          <Text variant="meta" color={t.textSecondary} className="text-center">
+            {session.label || 'Focus session'} · {totals.blockCount} blocks
+          </Text>
+        </View>
 
-        <View className="gap-5">
+        <View
+          className="gap-4 rounded-3xl border p-5"
+          style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
+          <View style={{ height: 1, backgroundColor: t.outlineVariant, opacity: 0.6 }} />
           {rows.map((row, index) => (
             <Animated.View
               key={row.label}
@@ -59,11 +91,13 @@ export function SummaryScreen() {
           <Button
             label="View insights"
             variant="secondary"
+            style={{ height: 48 }}
             onPress={() => void leaveSummary('insights')}
           />
           <Button
             label="Start another session"
-            variant="secondary"
+            variant="text"
+            style={{ height: 44 }}
             onPress={() => void startAnotherSession()}
           />
         </View>
