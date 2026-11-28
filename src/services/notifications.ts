@@ -1,21 +1,35 @@
-import { PermissionStatus } from 'expo';
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import type { Prefs } from '@/core/types';
+import { logDev } from '@/store/devStore';
 
 export type PermissionResult = 'granted' | 'denied';
 
 const CHANNEL_SOUND = 'chime.wav';
 const createdChannels = new Set<string>();
+let alertSoundEnabled = true;
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: false,
-    shouldShowList: false,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    const foreground = AppState.currentState === 'active';
+    logDev(
+      'Notification received',
+      `${String(notification.request.content.title ?? 'Awhile')}${foreground ? ' · app open' : ' · background'}`,
+      'info'
+    );
+    return {
+      shouldShowBanner: true,
+      shouldShowList: true,
+      // The in-app cue handles foreground endings; the system alert handles
+      // background/killed endings. Avoid playing both at once.
+      shouldPlaySound: alertSoundEnabled && !foreground,
+      shouldSetBadge: false,
+    };
+  },
+  handleError: (_id, error) => {
+    logDev('Notification error', String(error), 'warn');
+  },
 });
 
 export async function getPermissionStatus(): Promise<PermissionResult> {
@@ -31,10 +45,13 @@ export async function ensurePermission(): Promise<PermissionResult> {
   try {
     const current = await Notifications.getPermissionsAsync();
     if (current.granted) return 'granted';
-    if (current.status !== PermissionStatus.UNDETERMINED || !current.canAskAgain) return 'denied';
+    if (!current.canAskAgain) return 'denied';
     const next = await Notifications.requestPermissionsAsync();
-    return next.granted ? 'granted' : 'denied';
-  } catch {
+    const result: PermissionResult = next.granted ? 'granted' : 'denied';
+    logDev('Notification permission', result, result === 'granted' ? 'success' : 'warn');
+    return result;
+  } catch (error) {
+    logDev('Notification permission error', String(error), 'warn');
     return 'denied';
   }
 }
@@ -57,8 +74,9 @@ async function ensureChannel(prefs: Prefs): Promise<string | undefined> {
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     });
     createdChannels.add(id);
-  } catch {
-    // Scheduling below still uses the id; the platform will ignore a missing channel.
+    logDev('Alert channel ready', `${id} · sound ${prefs.sound ? 'on' : 'off'}`, 'info');
+  } catch (error) {
+    logDev('Alert channel failed', String(error), 'warn');
   }
   return id;
 }
@@ -66,8 +84,8 @@ async function ensureChannel(prefs: Prefs): Promise<string | undefined> {
 async function cancelScheduled(): Promise<void> {
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
-  } catch {
-    // Notification scheduling is best effort.
+  } catch (error) {
+    logDev('Alert cancel failed', String(error), 'warn');
   }
 }
 
@@ -75,14 +93,18 @@ export async function cancelPending(): Promise<void> {
   await cancelScheduled();
   try {
     await Notifications.dismissAllNotificationsAsync();
-  } catch {
-    // Notification dismissal is best effort.
+  } catch (error) {
+    logDev('Alert dismiss failed', String(error), 'warn');
   }
 }
 
 async function scheduleAt(endAt: number, prefs: Prefs, title: string, body: string): Promise<void> {
   await cancelScheduled();
-  if (endAt <= Date.now() + 1000) return;
+  alertSoundEnabled = prefs.sound;
+  if (endAt <= Date.now() + 1000) {
+    logDev('Alert skipped', 'scheduled time was already in the past', 'warn');
+    return;
+  }
   const id = await ensureChannel(prefs);
   try {
     await Notifications.scheduleNotificationAsync({
@@ -97,8 +119,9 @@ async function scheduleAt(endAt: number, prefs: Prefs, title: string, body: stri
         ...(id === undefined ? {} : { channelId: id }),
       },
     });
-  } catch {
-    // Never let a failed alert block a focus transition.
+    logDev('Alert scheduled', `${title} · ${new Date(endAt).toLocaleTimeString()}`, 'info');
+  } catch (error) {
+    logDev('Alert schedule failed', String(error), 'warn');
   }
 }
 
@@ -112,7 +135,11 @@ export async function scheduleBreakEnd(endAt: number, prefs: Prefs): Promise<voi
 }
 
 export async function scheduleTest(prefs: Prefs): Promise<void> {
-  await ensurePermission();
+  const permission = await ensurePermission();
+  if (permission === 'denied') {
+    logDev('Test alert blocked', 'notification permission denied', 'warn');
+    return;
+  }
   await scheduleAt(
     Date.now() + 5000,
     prefs,

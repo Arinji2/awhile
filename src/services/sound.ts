@@ -10,8 +10,8 @@ let modeConfigured = false;
 async function configure(): Promise<void> {
   if (modeConfigured) return;
   await setAudioModeAsync({
-    playsInSilentMode: false,
-    interruptionMode: 'duckOthers',
+    playsInSilentMode: true,
+    interruptionMode: 'mixWithOthers',
     shouldPlayInBackground: false,
     allowsRecording: false,
   });
