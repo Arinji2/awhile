@@ -32,7 +32,11 @@ export function Button({
   const isDisabled = disabled || loading;
 
   const colors: Record<ButtonVariant, { background: string; border: string; text: string }> = {
-    primary: { background: t.primaryFill, border: t.primaryFill, text: t.onAccent },
+    primary: {
+      background: t.primaryFill,
+      border: t.isDark ? 'rgba(144, 212, 185, 0.3)' : t.primaryFill,
+      text: t.onAccent,
+    },
     secondary: { background: t.surfaceVariant, border: t.outlineVariant, text: t.text },
     outline: { background: 'transparent', border: t.outlineVariant, text: t.text },
     text: { background: 'transparent', border: 'transparent', text: t.accent },

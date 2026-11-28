@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
   FadeInDown,
@@ -12,7 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import type { ThemeChoice } from '@/core/types';
 import { ensurePermission } from '@/services/notifications';
@@ -38,6 +38,14 @@ const THEMES: readonly { key: ThemeChoice; label: string; icon: IconName }[] = [
   { key: 'colorful', label: 'Colorful', icon: 'star' },
 ];
 const THEME_ROWS = [THEMES.slice(0, 2), THEMES.slice(2, 4)];
+
+function withAlpha(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '');
+  const red = parseInt(clean.slice(0, 2), 16);
+  const green = parseInt(clean.slice(2, 4), 16);
+  const blue = parseInt(clean.slice(4, 6), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
 
 function BrandMark({ size = 24 }: { size?: number }) {
   const { t } = useTheme();
@@ -74,8 +82,7 @@ function FloatingChip({
   top,
   left,
   delay,
-  width,
-  height,
+  height = 26,
   kind,
   font,
   fontSize,
@@ -84,8 +91,7 @@ function FloatingChip({
   top: number;
   left: number;
   delay: number;
-  width: number;
-  height: number;
+  height?: number;
   kind: ChipKind;
   font: 'mono' | 'sans';
   fontSize: number;
@@ -126,19 +132,20 @@ function FloatingChip({
           position: 'absolute',
           top,
           left,
-          width,
           height,
           borderRadius: height / 2,
           backgroundColor: background,
           borderWidth: kind === 'outline' ? 1 : 0,
           borderColor: t.outlineVariant,
           paddingHorizontal: 10,
+          alignItems: 'center',
           justifyContent: 'center',
         },
       ]}>
       <Text
         variant="micro"
         color={color}
+        numberOfLines={1}
         style={{
           fontFamily: font === 'mono' ? 'SplineSansMono-600' : 'InstrumentSans-600',
           fontSize,
@@ -190,32 +197,24 @@ function IntroHero() {
       className="w-full items-center justify-center rounded-3xl border px-4 py-5"
       style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant, overflow: 'hidden' }}>
       <View style={{ width: 260, height: 148, alignItems: 'center', justifyContent: 'center' }}>
-        <View
+        <Svg
           pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: -32,
-            right: -32,
-            width: 128,
-            height: 128,
-            borderRadius: 64,
-            backgroundColor: t.secondaryContainer,
-            opacity: 0.2,
-          }}
-        />
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            bottom: -32,
-            left: -32,
-            width: 128,
-            height: 128,
-            borderRadius: 64,
-            backgroundColor: t.brandPine,
-            opacity: 0.15,
-          }}
-        />
+          style={StyleSheet.absoluteFill}
+          viewBox="0 0 260 148"
+          preserveAspectRatio="none">
+          <Defs>
+            <RadialGradient id="hero-apricot-glow">
+              <Stop offset="0" stopColor={t.secondaryContainer} stopOpacity={0.22} />
+              <Stop offset="1" stopColor={t.secondaryContainer} stopOpacity={0} />
+            </RadialGradient>
+            <RadialGradient id="hero-pine-glow">
+              <Stop offset="0" stopColor={t.brandPine} stopOpacity={0.22} />
+              <Stop offset="1" stopColor={t.brandPine} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={228} cy={32} r={72} fill="url(#hero-apricot-glow)" />
+          <Circle cx={32} cy={116} r={72} fill="url(#hero-pine-glow)" />
+        </Svg>
 
         <Animated.View
           pointerEvents="none"
@@ -269,7 +268,7 @@ function IntroHero() {
             <Path
               d="M64 36A28 28 0 1 1 49 11.2"
               stroke={t.accent}
-              strokeWidth={5}
+              strokeWidth={t.isDark ? 4 : 5}
               strokeLinecap="round"
               fill="none"
             />
@@ -298,7 +297,6 @@ function IntroHero() {
           top={24}
           left={14}
           delay={0}
-          width={58}
           height={26}
           kind="apricot"
           font="mono"
@@ -309,7 +307,6 @@ function IntroHero() {
           top={92}
           left={188}
           delay={800}
-          width={60}
           height={26}
           kind="surface"
           font="sans"
@@ -320,7 +317,6 @@ function IntroHero() {
           top={96}
           left={20}
           delay={1400}
-          width={48}
           height={24}
           kind="outline"
           font="sans"
@@ -343,19 +339,29 @@ function BlockStep({
   tone: 'neutral' | 'surprise' | 'reveal';
 }) {
   const { t } = useTheme();
-  const background =
-    tone === 'surprise'
+  const dark = t.isDark;
+  const background = dark
+    ? t.surfaceLowest
+    : tone === 'surprise'
       ? t.secondaryContainer
       : tone === 'reveal'
         ? t.surfaceVariant
         : t.surfaceLow;
-  const color = tone === 'surprise' ? t.onSecondaryContainer : t.accent;
+  const borderColor = dark
+    ? tone === 'neutral'
+      ? withAlpha(t.outlineVariant, 0.4)
+      : tone === 'surprise'
+        ? withAlpha(t.accentSecondary, 0.3)
+        : withAlpha(t.accent, 0.3)
+    : t.outlineVariant;
+  const color =
+    tone === 'surprise' ? (dark ? t.accentSecondary : t.onSecondaryContainer) : t.accent;
   return (
     <View
       className="flex-1 items-center gap-1 rounded-2xl p-2"
-      style={{ backgroundColor: background, borderColor: t.outlineVariant, borderWidth: 1 }}>
+      style={{ backgroundColor: background, borderColor, borderWidth: 1 }}>
       <Icon name={icon} size={18} color={color} />
-      <Text variant="mono" color={t.text}>
+      <Text variant="mono" color={dark ? color : t.text}>
         {value}
       </Text>
       <Text variant="micro" color={t.textSecondary}>
@@ -382,7 +388,7 @@ function GuardRail({
 }) {
   const { t } = useTheme();
   const colors = warm
-    ? [t.accentSecondary, t.accent, t.accentSecondary, t.outlineVariant]
+    ? [t.accentSecondary, t.accent, t.accentSecondary, t.surfaceHighest]
     : [t.accent, t.accent, t.outlineVariant];
   return (
     <View
@@ -397,9 +403,7 @@ function GuardRail({
       <Text variant="meta" color={t.text}>
         {caption}
       </Text>
-      <View
-        className={vertical ? 'items-end gap-1' : 'flex-row gap-1 pt-1'}
-        style={{ height: vertical ? 10 : undefined }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 10 }}>
         {bars.map((height, index) => (
           <View
             key={index}
@@ -407,7 +411,7 @@ function GuardRail({
               width: vertical ? 8 : undefined,
               flex: vertical ? undefined : 1,
               height,
-              borderRadius: 3,
+              borderRadius: vertical ? 4 : 3,
               backgroundColor: colors[index] ?? t.outlineVariant,
             }}
           />
