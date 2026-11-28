@@ -1,6 +1,15 @@
-import { useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeInDown,
+  cancelAnimation,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ThemeChoice } from '@/core/types';
@@ -46,75 +55,107 @@ function Brand() {
 
 function HeroGraphic() {
   const { t } = useTheme();
+  const reduced = useReducedMotionPref();
+  const breathe = useSharedValue(1);
+  const float = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced) {
+      cancelAnimation(breathe);
+      cancelAnimation(float);
+      breathe.value = 1;
+      float.value = 0;
+      return;
+    }
+    const easing = Easing.inOut(Easing.sin);
+    breathe.value = withRepeat(withTiming(1.03, { duration: 1600, easing }), -1, true);
+    float.value = withRepeat(withTiming(5, { duration: 1900, easing }), -1, true);
+    return () => {
+      cancelAnimation(breathe);
+      cancelAnimation(float);
+    };
+  }, [reduced, breathe, float]);
+
+  const ringStyle = useAnimatedStyle(() => ({ transform: [{ scale: breathe.value }] }));
+  const plusStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -float.value }] }));
+  const shieldStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }] }));
+
   return (
-    <View style={{ width: 220, height: 154, alignItems: 'center', justifyContent: 'center' }}>
-      <View
-        style={{
-          width: 132,
-          height: 132,
-          borderRadius: 66,
-          backgroundColor: t.surface,
-          borderColor: t.border,
-          borderWidth: 10,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <Icon name="clock" size={48} color={t.accent} />
-      </View>
-      <View
-        style={{
-          position: 'absolute',
-          top: 4,
-          right: 22,
-          width: 46,
-          height: 46,
-          borderRadius: 23,
-          backgroundColor: t.accentSoft,
-          borderColor: t.accent,
-          borderWidth: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <Icon name="plus-circle" size={23} color={t.accent} />
-      </View>
-      <View
-        style={{
-          position: 'absolute',
-          bottom: 4,
-          left: 22,
-          width: 46,
-          height: 46,
-          borderRadius: 23,
-          backgroundColor: t.surfaceSubtle,
-          borderColor: t.border,
-          borderWidth: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <Icon name="shield" size={21} color={t.textSecondary} />
-      </View>
-      <View style={{ position: 'absolute', top: 2, left: 14 }}>
-        <Icon name="star" size={16} color={t.accent} />
+    <View style={{ width: 200, height: 130, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View
+        style={[
+          ringStyle,
+          {
+            width: 112,
+            height: 112,
+            borderRadius: 56,
+            backgroundColor: t.surface,
+            borderColor: t.border,
+            borderWidth: 9,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+        ]}>
+        <Icon name="clock" size={42} color={t.accent} />
+      </Animated.View>
+      <Animated.View
+        style={[
+          plusStyle,
+          {
+            position: 'absolute',
+            top: 0,
+            right: 18,
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            backgroundColor: t.accentSoft,
+            borderColor: t.accent,
+            borderWidth: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+        ]}>
+        <Icon name="plus-circle" size={20} color={t.accent} />
+      </Animated.View>
+      <Animated.View
+        style={[
+          shieldStyle,
+          {
+            position: 'absolute',
+            bottom: 0,
+            left: 18,
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            backgroundColor: t.surfaceSubtle,
+            borderColor: t.border,
+            borderWidth: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+        ]}>
+        <Icon name="shield" size={19} color={t.textSecondary} />
+      </Animated.View>
+      <View style={{ position: 'absolute', top: 4, left: 14 }}>
+        <Icon name="star" size={14} color={t.accent} />
       </View>
     </View>
   );
 }
 
-function FeatureCard({ icon, title, caption }: { icon: IconName; title: string; caption: string }) {
+function FlowStep({ icon, title, caption }: { icon: IconName; title: string; caption: string }) {
   const { t } = useTheme();
   return (
-    <View
-      className="min-h-20 flex-1 gap-2 rounded-2xl border p-3"
-      style={{ backgroundColor: t.surface, borderColor: t.border }}>
+    <View className="flex-1 items-center gap-1">
       <View
-        className="h-8 w-8 items-center justify-center rounded-full"
+        className="h-9 w-9 items-center justify-center rounded-full"
         style={{ backgroundColor: t.accentSoft }}>
-        <Icon name={icon} size={16} color={t.accent} />
+        <Icon name={icon} size={17} color={t.accent} />
       </View>
-      <Text variant="meta" numberOfLines={1}>
+      <Text variant="meta" className="text-center" numberOfLines={1}>
         {title}
       </Text>
-      <Text variant="micro" color={t.textSecondary} numberOfLines={2}>
+      <Text variant="micro" color={t.textSecondary} className="text-center" numberOfLines={2}>
         {caption}
       </Text>
     </View>
@@ -179,6 +220,8 @@ export function OnboardingScreen() {
   const scrollX = useSharedValue(0);
   const currentPage = useSharedValue(0);
 
+  const enter = (delay: number) => (reduced ? undefined : FadeInDown.delay(delay).duration(300));
+
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollX.value = event.contentOffset.x;
@@ -220,83 +263,114 @@ export function OnboardingScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         className="flex-1">
-        <View style={{ width }} className="flex-1 gap-5 px-6 pb-6 pt-8">
-          <Brand />
-          <HeroGraphic />
-          <View className="gap-3">
-            <Text variant="heading">A little more, when you&apos;re in the flow.</Text>
-            <Text variant="body" color={t.textSecondary}>
-              A personal timer, not a study monitor. Sessions stay on this device.
+        <View style={{ width }} className="flex-1 gap-4 px-6 pb-6 pt-8">
+          <Animated.View entering={enter(0)}>
+            <Brand />
+          </Animated.View>
+          <Animated.View entering={enter(60)}>
+            <HeroGraphic />
+          </Animated.View>
+          <Animated.View entering={enter(120)} className="gap-2">
+            <Text variant="heading">Focus now. A little longer later.</Text>
+            <Text variant="meta" color={t.textSecondary}>
+              Awhile is a personal timer. Pick a time, and extra minutes slip in quietly while you
+              focus — so you can keep going when you&apos;re in the flow.
             </Text>
-            <Text variant="body" color={t.textSecondary}>
-              Surprise Extension is on: extra time arrives quietly in small bits. No alert at your
-              planned end — you&apos;ll see the total when the block ends.
+            <Text variant="meta" color={t.textSecondary}>
+              No alert at your planned end. You&apos;ll see the total when the block finishes.
             </Text>
-          </View>
-          <View className="mt-auto flex-row gap-2">
-            <FeatureCard icon="clock" title="Just a timer" caption="No monitoring" />
-            <FeatureCard icon="plus-circle" title="Quiet extras" caption="Added along the way" />
-            <FeatureCard icon="shield" title="Private" caption="On this device" />
-          </View>
+          </Animated.View>
+          <Animated.View entering={enter(180)} className="mt-auto gap-2">
+            <Text variant="micro" uppercase color={t.textSecondary}>
+              How it works
+            </Text>
+            <View className="flex-row items-start gap-1">
+              <FlowStep icon="clock" title="Pick a time" caption="15, 25, 45…" />
+              <View className="pt-3">
+                <Icon name="chevron-right" size={14} color={t.border} />
+              </View>
+              <FlowStep icon="plus-circle" title="Extra slips in" caption="Quietly, bit by bit" />
+              <View className="pt-3">
+                <Icon name="chevron-right" size={14} color={t.border} />
+              </View>
+              <FlowStep icon="check" title="See the total" caption="At the end" />
+            </View>
+          </Animated.View>
+          <Animated.View
+            entering={enter(240)}
+            className="flex-row items-center gap-2 rounded-2xl p-3"
+            style={{ backgroundColor: t.surfaceSubtle }}>
+            <Icon name="shield" size={17} color={t.accent} />
+            <Text variant="meta" color={t.textSecondary} numberOfLines={2}>
+              Private by default. No account, no monitoring.
+            </Text>
+          </Animated.View>
         </View>
 
-        <View style={{ width }} className="flex-1 gap-5 px-6 pb-6 pt-8">
-          <Brand />
-          <View className="gap-2">
+        <View style={{ width }} className="flex-1 gap-4 px-6 pb-6 pt-8">
+          <Animated.View entering={enter(0)}>
+            <Brand />
+          </Animated.View>
+          <Animated.View entering={enter(60)} className="gap-2">
             <Text variant="heading">Pick a look.</Text>
-            <Text variant="body" color={t.textSecondary}>
+            <Text variant="meta" color={t.textSecondary}>
               Choose how Awhile feels. Change it any time in Settings.
             </Text>
-          </View>
+          </Animated.View>
           <View className="gap-3">
             {THEME_ROWS.map((row, rowIndex) => (
               <View key={rowIndex} className="flex-row gap-3">
-                {row.map((item) => {
+                {row.map((item, index) => {
                   const selected = prefs.theme === item.key;
                   return (
-                    <PressableScale
+                    <Animated.View
                       key={item.key}
-                      haptic
-                      accessibilityRole="radio"
-                      accessibilityLabel={item.label}
-                      accessibilityState={{ selected }}
-                      onPress={() => useAppStore.getState().patchPrefs({ theme: item.key })}
-                      style={{
-                        backgroundColor: selected ? t.accentSoft : t.surface,
-                        borderColor: selected ? t.accent : t.border,
-                        borderWidth: 1,
-                      }}
-                      className="min-h-28 flex-1 items-center justify-center gap-2 rounded-2xl px-3 py-3">
-                      {selected ? (
-                        <View className="absolute right-2 top-2">
-                          <Icon name="check" size={16} color={t.accent} />
+                      entering={enter(120 + (rowIndex * 2 + index) * 60)}
+                      className="flex-1">
+                      <PressableScale
+                        haptic
+                        accessibilityRole="radio"
+                        accessibilityLabel={item.label}
+                        accessibilityState={{ selected }}
+                        onPress={() => useAppStore.getState().patchPrefs({ theme: item.key })}
+                        style={{
+                          backgroundColor: selected ? t.accentSoft : t.surface,
+                          borderColor: selected ? t.accent : t.border,
+                          borderWidth: 1,
+                        }}
+                        className="min-h-28 items-center justify-center gap-2 rounded-2xl px-3 py-3">
+                        {selected ? (
+                          <View className="absolute right-2 top-2">
+                            <Icon name="check" size={16} color={t.accent} />
+                          </View>
+                        ) : null}
+                        <ThemePreview choice={item.key} />
+                        <View className="flex-row items-center gap-1">
+                          <Icon
+                            name={item.icon}
+                            size={13}
+                            color={selected ? t.accent : t.textSecondary}
+                          />
+                          <Text variant="meta" color={selected ? t.accent : t.text}>
+                            {item.label}
+                          </Text>
                         </View>
-                      ) : null}
-                      <ThemePreview choice={item.key} />
-                      <View className="flex-row items-center gap-1">
-                        <Icon
-                          name={item.icon}
-                          size={13}
-                          color={selected ? t.accent : t.textSecondary}
-                        />
-                        <Text variant="meta" color={selected ? t.accent : t.text}>
-                          {item.label}
-                        </Text>
-                      </View>
-                    </PressableScale>
+                      </PressableScale>
+                    </Animated.View>
                   );
                 })}
               </View>
             ))}
           </View>
-          <View
+          <Animated.View
+            entering={enter(380)}
             className="mt-auto flex-row items-center gap-2 rounded-2xl p-3"
             style={{ backgroundColor: t.surfaceSubtle }}>
             <Icon name="lock" size={18} color={t.accent} />
             <Text variant="meta" color={t.textSecondary} numberOfLines={2}>
               No account. No analytics. Just your timer.
             </Text>
-          </View>
+          </Animated.View>
         </View>
       </Animated.ScrollView>
 
