@@ -13,18 +13,20 @@ export function MetricPair({ label, value, variant = 'secondary' }: MetricPairPr
   const { t } = useTheme();
   const display = variant === 'delta' && !value.startsWith('+') ? `+${value}` : value;
   return (
-    <View className="gap-0.5">
-      <Text variant="meta">{label}</Text>
+    <View className="gap-1">
+      <Text variant="meta" color={t.textSecondary} uppercase>
+        {label}
+      </Text>
       {variant === 'primary' ? (
-        <Text variant="title" numeric>
+        <Text variant="monoLarge" numeric color={t.accent}>
           {display}
         </Text>
       ) : variant === 'delta' ? (
-        <Text variant="heading" numeric color={t.accent}>
+        <Text variant="mono" numeric color={t.accentSecondary}>
           {display}
         </Text>
       ) : (
-        <Text variant="heading" numeric>
+        <Text variant="mono" numeric>
           {display}
         </Text>
       )}

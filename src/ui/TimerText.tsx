@@ -33,8 +33,9 @@ export function TimerText({ value, size, color, style }: TimerTextProps) {
           style={{
             width: fontSize * (char === ':' ? COLON_EM : DIGIT_EM),
             textAlign: 'center',
+            fontFamily: 'SplineSansMono-600',
             fontSize,
-            fontWeight: '500',
+            fontWeight: '600',
             letterSpacing: 0,
             color: color ?? t.text,
             fontVariant: ['tabular-nums'],

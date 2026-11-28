@@ -33,10 +33,10 @@ export function Button({
 
   const colors: Record<ButtonVariant, { background: string; border: string; text: string }> = {
     primary: { background: t.accent, border: t.accent, text: t.onAccent },
-    secondary: { background: t.accentSoft, border: t.accentSoft, text: t.text },
-    outline: { background: 'transparent', border: t.border, text: t.text },
+    secondary: { background: t.surfaceVariant, border: t.outlineVariant, text: t.text },
+    outline: { background: 'transparent', border: t.outlineVariant, text: t.text },
     text: { background: 'transparent', border: 'transparent', text: t.accent },
-    danger: { background: t.danger, border: t.danger, text: t.onAccent },
+    danger: { background: t.error, border: t.error, text: t.onError },
   };
   const c = colors[variant];
 
@@ -50,8 +50,9 @@ export function Button({
       style={[
         {
           backgroundColor: c.background,
-          borderColor: c.border,
-          borderWidth: variant === 'outline' ? 1 : 0,
+          borderColor: variant === 'primary' ? t.inversePrimary : c.border,
+          borderWidth: variant === 'outline' || variant === 'secondary' ? 1 : 0,
+          borderBottomWidth: variant === 'primary' ? 2 : 0,
         },
         style,
       ]}

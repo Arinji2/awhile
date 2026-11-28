@@ -1,0 +1,436 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Awhile — Insights</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-pine': '#246A54',
+        'brand-apricot': '#E8743B',
+        'light-primary': '#00513D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#246A54',
+        'light-on-primary-container': '#A2E7CB',
+        'light-secondary': '#A14005',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD844A',
+        'light-on-secondary-container': '#6A2600',
+        'light-tertiary': '#703530',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#8D4C46',
+        'light-on-tertiary-container': '#FFCDC7',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF6',
+        'light-on-background': '#191C1A',
+        'light-surface': '#F8FAF6',
+        'light-surface-dim': '#D8DBD7',
+        'light-surface-bright': '#F8FAF6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F1',
+        'light-surface-container': '#ECEFEB',
+        'light-surface-container-high': '#E6E9E5',
+        'light-surface-container-highest': '#E0E3E0',
+        'light-on-surface': '#191C1A',
+        'light-surface-variant': '#DBE5DE',
+        'light-on-surface-variant': '#3F4944',
+        'light-outline': '#6F7974',
+        'light-outline-variant': '#BFC9C3',
+        'light-inverse-surface': '#2E312F',
+        'light-inverse-on-surface': '#EFF1EE',
+        'light-inverse-primary': '#90D4B9',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#90D4B9',
+        'dark-on-primary': '#003829',
+        'dark-primary-container': '#246A54',
+        'dark-on-primary-container': '#A2E7CB',
+        'dark-secondary': '#FFB596',
+        'dark-on-secondary': '#581E00',
+        'dark-secondary-container': '#9B3B00',
+        'dark-on-secondary-container': '#FFC4AB',
+        'dark-tertiary': '#FFB4AC',
+        'dark-on-tertiary': '#541F1C',
+        'dark-tertiary-container': '#8D4C46',
+        'dark-on-tertiary-container': '#FFCDC7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111412',
+        'dark-on-background': '#E0E3E0',
+        'dark-surface': '#111412',
+        'dark-surface-dim': '#111412',
+        'dark-surface-bright': '#363A38',
+        'dark-surface-container-lowest': '#0B0F0D',
+        'dark-surface-container-low': '#191C1A',
+        'dark-surface-container': '#1D201E',
+        'dark-surface-container-high': '#272B29',
+        'dark-surface-container-highest': '#323633',
+        'dark-on-surface': '#E0E3E0',
+        'dark-surface-variant': '#3F4944',
+        'dark-on-surface-variant': '#BFC9C3',
+        'dark-outline': '#89938D',
+        'dark-outline-variant': '#3F4944',
+        'dark-inverse-surface': '#E0E3E0',
+        'dark-inverse-on-surface': '#2E312F',
+        'dark-inverse-primary': '#246A54',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'gutter-2xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Alatsi"', 'sans-serif'],
+        'headline': ['"Alatsi"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'timer-display': ['56px', { lineHeight: '64px', letterSpacing: '-1.5px', fontWeight: '600' }],
+        'timer-display-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['17px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.8px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'press-feedback': '90ms',
+        'ring-sweep': '400ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+        'breathe-loop': '3000ms',
+      },
+      transitionDelay: {
+        'press-feedback': '0ms',
+        'ring-sweep': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'breathe-loop': '0ms',
+      },
+      transitionTimingFunction: {
+        'press-feedback': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'ring-sweep': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'breathe-loop': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface text-light-on-surface flex flex-col justify-between pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <main class="px-page-margin pt-8 flex flex-col gap-5">
+      <!-- Header & Week Nav -->
+      <header class="flex items-center justify-between">
+        <h1 data-design-text-token="headline-lg-mobile" class="font-display text-headline-lg-mobile text-light-on-surface">Insights</h1>
+        <div class="flex items-center gap-1">
+          <button type="button" aria-label="Previous week" class="w-9 h-9 rounded-full bg-light-surface-container border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-high">
+            <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+          </button>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface px-2">This week</span>
+          <button type="button" disabled aria-label="Next week" class="w-9 h-9 rounded-full bg-light-surface-container border border-light-outline-variant inline-flex items-center justify-center text-light-outline opacity-45 cursor-not-allowed">
+            <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 7-Column Week Chart Card -->
+      <section class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span id="day-detail" data-design-text-token="label-md" class="font-label text-label-md text-light-primary">Sat · 54m · 2 blocks</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">3h 42m total</span>
+        </div>
+
+        <div class="grid grid-cols-7 gap-2 items-end h-32 pt-2" id="week-bars">
+          <button type="button" data-info="Mon · 45m · 2 blocks" class="bar-col flex flex-col items-center justify-end gap-1.5 h-full">
+            <span class="w-full h-16 rounded-full bg-light-surface-variant"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Mon</span>
+          </button>
+          <button type="button" data-info="Tue · 28m · 1 block" class="bar-col flex flex-col items-center justify-end gap-1.5 h-full">
+            <span class="w-full h-10 rounded-full bg-light-surface-variant"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Tue</span>
+          </button>
+          <button type="button" data-info="Wed · 0m · Rest day" class="bar-col flex flex-col items-center justify-end gap-1.5 h-full">
+            <span class="w-full h-2 rounded-full bg-light-surface-container-high"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Wed</span>
+          </button>
+          <button type="button" data-info="Thu · 62m · 2 blocks" class="bar-col flex flex-col items-center justify-end gap-1.5 h-full">
+            <span class="w-full h-24 rounded-full bg-light-surface-variant"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Thu</span>
+          </button>
+          <button type="button" data-info="Fri · 33m · 1 block" class="bar-col flex flex-col items-center justify-end gap-1.5 h-full">
+            <span class="w-full h-12 rounded-full bg-light-surface-variant"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Fri</span>
+          </button>
+          <button type="button" data-info="Sat · 54m · 2 blocks" class="bar-col flex flex-col items-center justify-end gap-1.5 h-full">
+            <span class="w-full h-20 rounded-full bg-light-primary border-2 border-light-secondary-container"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary font-semibold">Sat</span>
+          </button>
+          <button type="button" data-info="Sun · 0m · 0 blocks" class="bar-col flex flex-col items-center justify-end gap-1.5 h-full">
+            <span class="w-full h-2 rounded-full bg-light-surface-container-high"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Sun</span>
+          </button>
+        </div>
+
+        <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant text-center pt-1">
+          Rest days are part of the rhythm.
+        </p>
+      </section>
+
+      <!-- Weekly Metrics -->
+      <section class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 divide-y divide-light-outline-variant/60">
+        <div class="py-2 flex items-center justify-between">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Typical block</span>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">28 min</span>
+        </div>
+        <div class="py-2 flex items-center justify-between">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Planned vs actual</span>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">3h 20m → 3h 42m</span>
+        </div>
+        <div class="py-2 flex items-center justify-between">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Extra time</span>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-secondary tabular-nums">+22 min</span>
+        </div>
+      </section>
+
+      <!-- Peak Focus Window (On-device time-of-day aggregation) -->
+      <section class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-light-secondary">wb_twilight</span>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Peak focus window</h2>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-primary">On device</span>
+        </div>
+
+        <p id="window-detail" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+          Morning blocks finish 92% of the time (31m avg).
+        </p>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1" id="window-bars">
+          <button type="button" data-window="Morning blocks finish 92% of the time (31m avg)." class="win-col flex flex-col gap-1.5 text-left p-2.5 rounded-md bg-light-surface-variant border border-light-primary">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">Morning</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">92%</span>
+            <span class="w-full h-1.5 rounded-full bg-light-surface-container-lowest overflow-hidden">
+              <span class="block h-full w-11/12 rounded-full bg-light-primary"></span>
+            </span>
+          </button>
+          <button type="button" data-window="Afternoon blocks finish 78% of the time (26m avg)." class="win-col flex flex-col gap-1.5 text-left p-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Afternoon</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">78%</span>
+            <span class="w-full h-1.5 rounded-full bg-light-surface-container-highest overflow-hidden">
+              <span class="block h-full w-3/4 rounded-full bg-light-secondary"></span>
+            </span>
+          </button>
+          <button type="button" data-window="Evening blocks finish 64% of the time (22m avg)." class="win-col flex flex-col gap-1.5 text-left p-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Evening</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">64%</span>
+            <span class="w-full h-1.5 rounded-full bg-light-surface-container-highest overflow-hidden">
+              <span class="block h-full w-2/3 rounded-full bg-light-secondary"></span>
+            </span>
+          </button>
+          <button type="button" data-window="No night blocks logged yet." class="win-col flex flex-col gap-1.5 text-left p-2.5 rounded-md bg-light-surface-container-low border border-light-outline-variant">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Night</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">—</span>
+            <span class="w-full h-1.5 rounded-full bg-light-surface-container-highest overflow-hidden"></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Block Length Sweet Spot & Surprise Tolerance -->
+      <section class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-light-primary">target</span>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Block sweet spot</h2>
+          </div>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary">25 min</span>
+        </div>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+          25 min blocks have your highest completion (90%) and 4 of 5 extra-time ratings marked &#34;Liked it&#34;.
+        </p>
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div class="rounded-md bg-light-surface-container-low p-2.5 flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">15 min</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">85% done</span>
+          </div>
+          <div class="rounded-md bg-light-surface-variant border border-light-primary p-2.5 flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">25 min</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">90% done</span>
+          </div>
+          <div class="rounded-md bg-light-surface-container-low p-2.5 flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">45 min</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">60% done</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Focus by Label (Grouped from local session tags) -->
+      <section class="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 flex flex-col gap-3">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Where your time went</h2>
+        <div class="flex flex-col gap-2.5">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Biology notes</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">1h 52m</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container-highest overflow-hidden">
+              <div class="h-full w-3/5 rounded-full bg-light-primary"></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Project work</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">1h 04m</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container-highest overflow-hidden">
+              <div class="h-full w-2/5 rounded-full bg-light-secondary"></div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Reading</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">46m</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container-highest overflow-hidden">
+              <div class="h-full w-1/4 rounded-full bg-light-tertiary"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Personal Reference -->
+      <section class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-3">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Personal reference</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-md bg-light-surface-container-low p-3 flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Longest block</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">48 min</span>
+          </div>
+          <div class="rounded-md bg-light-surface-container-low p-3 flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Best day</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">Thu · 62m</span>
+          </div>
+          <div class="rounded-md bg-light-surface-container-low p-3 flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Total blocks</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">24</span>
+          </div>
+          <div class="rounded-md bg-light-surface-container-low p-3 flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Total tracked</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">11h 18m</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Suggestion Card -->
+      <!-- COMPONENT: card-action -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-xl bg-light-surface-variant/60 border border-light-outline-variant p-4 flex flex-col gap-3">
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+          You often wrap up a little before your planned time. A shorter block, like 20 min, might fit.
+        </p>
+        <footer>
+          <button type="button" class="inline-flex items-center justify-center h-10 px-5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md active:scale-[0.97] transition-all duration-press-feedback">
+            <span data-design-text-token="label-md">Try 20 min</span>
+          </button>
+        </footer>
+      </article>
+
+      <!-- History -->
+      <section class="flex flex-col gap-2.5">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">History</h2>
+        <div class="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-primary">Today</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant">54m</span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Biology notes</p>
+          <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">50m planned · 54m tracked · +4m · Completed</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Shared 3-Tab Bottom Bar -->
+    <nav aria-label="Main navigation" class="sticky bottom-0 w-full bg-light-surface-container-lowest border-t border-light-outline-variant px-3 py-2 z-20 mt-6">
+      <div role="tablist" class="grid grid-cols-3 h-14 gap-2">
+        <button role="tab" aria-selected="false" class="inline-flex flex-col items-center justify-center gap-0.5 rounded-full text-light-on-surface-variant hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-[20px]">schedule</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Focus</span>
+        </button>
+        <button role="tab" aria-selected="true" class="inline-flex flex-col items-center justify-center gap-0.5 rounded-full bg-light-surface-variant text-light-primary">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">bar_chart</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Insights</span>
+        </button>
+        <button role="tab" aria-selected="false" class="inline-flex flex-col items-center justify-center gap-0.5 rounded-full text-light-on-surface-variant hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-[20px]">tune</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Settings</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+  <script>
+    const detail = document.getElementById('day-detail');
+    document.querySelectorAll('.bar-col').forEach(col => {
+      col.addEventListener('click', () => {
+        detail.textContent = col.dataset.info;
+      });
+    });
+
+    const winDetail = document.getElementById('window-detail');
+    document.querySelectorAll('.win-col').forEach(col => {
+      col.addEventListener('click', () => {
+        winDetail.textContent = col.dataset.window;
+        document.querySelectorAll('.win-col').forEach(c => {
+          c.classList.remove('bg-light-surface-variant', 'border-light-primary');
+          c.classList.add('bg-light-surface-container-low', 'border-light-outline-variant');
+        });
+        col.classList.remove('bg-light-surface-container-low', 'border-light-outline-variant');
+        col.classList.add('bg-light-surface-variant', 'border-light-primary');
+      });
+    });
+  </script>
+
+
+</body></html>

@@ -22,13 +22,14 @@ export function Chip({ label, selected, onPress, disabled = false }: ChipProps) 
       disabled={disabled}
       onPress={onPress}
       style={{
-        backgroundColor: selected ? t.accent : t.surfaceSubtle,
-        borderColor: selected ? t.accent : t.border,
+        backgroundColor: selected ? t.accent : t.surfaceContainer,
+        borderColor: selected ? t.inversePrimary : t.outlineVariant,
         borderWidth: 1,
+        borderBottomWidth: selected ? 2 : 1,
         borderRadius: 999,
       }}
-      className="h-12 flex-row items-center justify-center rounded-full px-4">
-      {selected ? <Icon name="check" size={15} color={t.onAccent} /> : null}
+      className="h-11 flex-row items-center justify-center rounded-full px-4">
+      {selected ? <Icon name="check" size={16} color={t.onAccent} /> : null}
       <Text
         variant="label"
         color={selected ? t.onAccent : t.text}

@@ -15,6 +15,8 @@ import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const GAP_FRACTION = 0.135;
+const SPARK_ANGLE = (-26.3 * Math.PI) / 180;
 
 export type RingPhase = 'idle' | 'focus' | 'paused' | 'complete';
 
@@ -40,13 +42,17 @@ export function TimerRing({
   const isExternal = typeof progress !== 'number';
   const internal = useSharedValue(typeof progress === 'number' ? progress : 0);
   const initialized = useRef(false);
-  const stroke = Math.min(8, Math.max(6, size * 0.03));
-  const pad = stroke * 1.6 + 2;
+  const stroke = Math.min(14, Math.max(8, size * 0.055));
+  const pad = stroke * 1.7 + 4;
   const outer = size + pad * 2;
   const center = outer / 2;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
+  const dashLength = circumference * (1 - GAP_FRACTION);
   const arcProgress = isExternal ? progress : internal;
+  const sparkX = center + radius * Math.cos(SPARK_ANGLE);
+  const sparkY = center + radius * Math.sin(SPARK_ANGLE);
+  const rotation = `rotate(-45 ${center} ${center})`;
 
   const arcOpacity = useSharedValue(1);
   const completeMix = useSharedValue(0);
@@ -65,7 +71,7 @@ export function TimerRing({
   }, [progress, isExternal, reduced, animationMs, internal]);
 
   useEffect(() => {
-    const target = phase === 'paused' ? 0.5 : 1;
+    const target = phase === 'paused' ? 0.6 : 1;
     arcOpacity.value = reduced ? target : withTiming(target, { duration: DUR.fast });
   }, [phase, reduced, arcOpacity]);
 
@@ -75,7 +81,7 @@ export function TimerRing({
   }, [phase, reduced, completeMix]);
 
   const arcProps = useAnimatedProps(() => ({
-    strokeDashoffset: circumference * (1 - arcProgress.value),
+    strokeDasharray: `${Math.max(1, dashLength * arcProgress.value)} ${circumference}`,
     opacity: arcOpacity.value,
     stroke: interpolateColor(completeMix.value, [0, 1], [t.accent, t.success]),
   }));
@@ -93,8 +99,11 @@ export function TimerRing({
           cy={center}
           r={radius}
           fill="none"
-          stroke={t.border}
+          stroke={t.surfaceVariant}
           strokeWidth={stroke}
+          strokeDasharray={`${dashLength} ${circumference}`}
+          strokeLinecap="round"
+          transform={rotation}
         />
         <AnimatedCircle
           cx={center}
@@ -103,10 +112,10 @@ export function TimerRing({
           fill="none"
           strokeWidth={stroke}
           strokeLinecap="round"
-          strokeDasharray={[circumference, circumference]}
-          transform={`rotate(-90 ${center} ${center})`}
+          transform={rotation}
           animatedProps={arcProps}
         />
+        <Circle cx={sparkX} cy={sparkY} r={Math.max(3, stroke * 0.5)} fill={t.brandApricot} />
       </Svg>
       <View
         style={{

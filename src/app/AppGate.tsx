@@ -15,7 +15,16 @@ import { SheetHost } from '@/ui/SheetHost';
 import { Shell } from './Shell';
 
 export function AppGate() {
-  const [fontsLoaded] = useFonts(Feather.font);
+  const [fontsLoaded] = useFonts({
+    ...Feather.font,
+    Alatsi: require('../../assets/fonts/Alatsi-Regular.ttf'),
+    'InstrumentSans-400': require('../../assets/fonts/InstrumentSans-Regular.ttf'),
+    'InstrumentSans-500': require('../../assets/fonts/InstrumentSans-Medium.ttf'),
+    'InstrumentSans-600': require('../../assets/fonts/InstrumentSans-SemiBold.ttf'),
+    'InstrumentSans-700': require('../../assets/fonts/InstrumentSans-Bold.ttf'),
+    'SplineSansMono-500': require('../../assets/fonts/SplineSansMono-Medium.ttf'),
+    'SplineSansMono-600': require('../../assets/fonts/SplineSansMono-SemiBold.ttf'),
+  });
   const hydrated = useHydrated();
   const onboarded = usePrefs().onboarded;
   const started = useRef(false);

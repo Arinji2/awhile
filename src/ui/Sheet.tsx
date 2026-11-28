@@ -106,28 +106,31 @@ export function Sheet({
           panelStyle,
           {
             width: '100%',
-            backgroundColor: t.surface,
+            backgroundColor: t.surfaceLowest,
+            borderColor: t.outlineVariant,
             maxHeight: windowHeight * 0.9,
-            paddingHorizontal: 20,
+            paddingHorizontal: 24,
           },
           centered
             ? {
                 maxWidth: 384,
+                borderWidth: 1,
                 borderRadius: 24,
                 paddingTop: 16,
                 paddingBottom: 20,
               }
             : {
+                borderTopWidth: 1,
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
                 paddingTop: 12,
-                paddingBottom: insets.bottom + 16,
+                paddingBottom: insets.bottom + 24,
               },
         ]}>
         {centered ? null : (
           <View
             className="mb-3 h-1 w-10 self-center rounded-full"
-            style={{ backgroundColor: t.border }}
+            style={{ backgroundColor: t.outlineVariant }}
           />
         )}
         <ScrollView

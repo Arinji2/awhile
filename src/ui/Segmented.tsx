@@ -53,8 +53,8 @@ export function Segmented<T extends string>({
   return (
     <View
       onLayout={onLayout}
-      style={{ backgroundColor: t.surfaceSubtle }}
-      className="h-14 flex-row rounded-full p-1">
+      style={{ backgroundColor: t.surfaceContainer, borderColor: t.outlineVariant, borderWidth: 1 }}
+      className="h-12 flex-row rounded-full p-1">
       {width > 0 ? (
         <Animated.View
           style={[
@@ -81,7 +81,7 @@ export function Segmented<T extends string>({
             accessibilityState={{ selected, disabled }}
             disabled={disabled}
             onPress={() => onChange(option.value)}
-            className="h-12 flex-1 items-center justify-center rounded-full">
+            className="h-10 flex-1 items-center justify-center rounded-full">
             <Text variant="label" color={selected ? t.onAccent : t.text}>
               {option.label}
             </Text>

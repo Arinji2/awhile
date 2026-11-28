@@ -40,7 +40,7 @@ export function ToggleRow({
   }, [value, reduced, progress]);
 
   const trackStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.value, [0, 1], [t.border, t.accent]),
+    backgroundColor: interpolateColor(progress.value, [0, 1], [t.surfaceHighest, t.accent]),
   }));
 
   const thumbStyle = useAnimatedStyle(() => ({
@@ -56,7 +56,8 @@ export function ToggleRow({
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       onPress={() => onValueChange(!value)}
-      className="min-h-14 flex-row items-center justify-between gap-4 py-2">
+      style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant, borderWidth: 1 }}
+      className="min-h-14 flex-row items-center justify-between gap-3 rounded-2xl px-4 py-3">
       <View className="flex-1">
         <Text variant="label">{label}</Text>
         {sublabel ? (
@@ -79,7 +80,7 @@ export function ToggleRow({
         <Animated.View
           style={[
             thumbStyle,
-            { height: 24, width: 24, borderRadius: 999, backgroundColor: t.surface },
+            { height: 24, width: 24, borderRadius: 999, backgroundColor: t.onAccent },
           ]}
         />
       </Animated.View>

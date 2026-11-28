@@ -1,0 +1,197 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Awhile — Break</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-pine': '#246A54',
+        'brand-apricot': '#E8743B',
+        'light-primary': '#00513D',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#246A54',
+        'light-on-primary-container': '#A2E7CB',
+        'light-secondary': '#A14005',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD844A',
+        'light-on-secondary-container': '#6A2600',
+        'light-tertiary': '#703530',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#8D4C46',
+        'light-on-tertiary-container': '#FFCDC7',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAF6',
+        'light-on-background': '#191C1A',
+        'light-surface': '#F8FAF6',
+        'light-surface-dim': '#D8DBD7',
+        'light-surface-bright': '#F8FAF6',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4F1',
+        'light-surface-container': '#ECEFEB',
+        'light-surface-container-high': '#E6E9E5',
+        'light-surface-container-highest': '#E0E3E0',
+        'light-on-surface': '#191C1A',
+        'light-surface-variant': '#DBE5DE',
+        'light-on-surface-variant': '#3F4944',
+        'light-outline': '#6F7974',
+        'light-outline-variant': '#BFC9C3',
+        'light-inverse-surface': '#2E312F',
+        'light-inverse-on-surface': '#EFF1EE',
+        'light-inverse-primary': '#90D4B9',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#90D4B9',
+        'dark-on-primary': '#003829',
+        'dark-primary-container': '#246A54',
+        'dark-on-primary-container': '#A2E7CB',
+        'dark-secondary': '#FFB596',
+        'dark-on-secondary': '#581E00',
+        'dark-secondary-container': '#9B3B00',
+        'dark-on-secondary-container': '#FFC4AB',
+        'dark-tertiary': '#FFB4AC',
+        'dark-on-tertiary': '#541F1C',
+        'dark-tertiary-container': '#8D4C46',
+        'dark-on-tertiary-container': '#FFCDC7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#111412',
+        'dark-on-background': '#E0E3E0',
+        'dark-surface': '#111412',
+        'dark-surface-dim': '#111412',
+        'dark-surface-bright': '#363A38',
+        'dark-surface-container-lowest': '#0B0F0D',
+        'dark-surface-container-low': '#191C1A',
+        'dark-surface-container': '#1D201E',
+        'dark-surface-container-high': '#272B29',
+        'dark-surface-container-highest': '#323633',
+        'dark-on-surface': '#E0E3E0',
+        'dark-surface-variant': '#3F4944',
+        'dark-on-surface-variant': '#BFC9C3',
+        'dark-outline': '#89938D',
+        'dark-outline-variant': '#3F4944',
+        'dark-inverse-surface': '#E0E3E0',
+        'dark-inverse-on-surface': '#2E312F',
+        'dark-inverse-primary': '#246A54',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'gutter-2xl': '24px',
+        'section': '32px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Alatsi"', 'sans-serif'],
+        'headline': ['"Alatsi"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'timer-display': ['56px', { lineHeight: '64px', letterSpacing: '-1.5px', fontWeight: '600' }],
+        'timer-display-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['17px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.8px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'press-feedback': '90ms',
+        'ring-sweep': '400ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+        'breathe-loop': '3000ms',
+      },
+      transitionDelay: {
+        'press-feedback': '0ms',
+        'ring-sweep': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'breathe-loop': '0ms',
+      },
+      transitionTimingFunction: {
+        'press-feedback': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'ring-sweep': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'breathe-loop': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes breatheCircle { 0%, 100% { transform: scale(0.96); } 50% { transform: scale(1); } }
+    .breathe-circle { animation: breatheCircle 3s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .breathe-circle { animation: none; } }
+  </style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-surface text-light-on-surface flex flex-col justify-between px-gutter-2xl pt-10 pb-10" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <header class="flex items-center justify-center">
+      <span class="inline-flex items-center gap-1.5 h-8 px-4 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant">
+        <span class="material-symbols-outlined text-[16px] text-light-primary">spa</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">Resting</span>
+      </span>
+    </header>
+
+    <main class="flex flex-col items-center justify-center gap-6 my-auto">
+      <div class="breathe-circle w-60 h-60 rounded-full bg-light-surface-variant/70 border-2 border-light-primary/30 flex flex-col items-center justify-center gap-2">
+        <span data-design-text-token="label-md" class="font-label text-label-md uppercase text-light-primary tracking-widest">Break</span>
+        <span data-design-text-token="timer-display" class="font-mono text-timer-display tabular-nums text-light-on-surface">04:32</span>
+      </div>
+
+      <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-center">
+        Breaks don&#39;t count as focus time.
+      </p>
+    </main>
+
+    <footer>
+      <!-- COMPONENT: button-secondary -->
+      <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center h-14 px-8 rounded-full bg-light-surface-variant text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-high active:scale-[0.97] transition-all duration-press-feedback ease-press-feedback">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">End break</span>
+      </button>
+    </footer>
+
+  </div>
+
+
+</body></html>

@@ -16,61 +16,155 @@ export interface Tokens {
   success: string;
   danger: string;
   scrim: string;
+  surfaceLowest: string;
+  surfaceLow: string;
+  surfaceContainer: string;
+  surfaceHigh: string;
+  surfaceHighest: string;
+  surfaceVariant: string;
+  outline: string;
+  outlineVariant: string;
+  secondary: string;
+  onSecondary: string;
+  secondaryContainer: string;
+  onSecondaryContainer: string;
+  tertiary: string;
+  tertiaryContainer: string;
+  onTertiaryContainer: string;
+  error: string;
+  onError: string;
+  errorContainer: string;
+  onErrorContainer: string;
+  inverseSurface: string;
+  inverseOnSurface: string;
+  inversePrimary: string;
+  brandPine: string;
+  brandApricot: string;
 }
 
 export const TOKENS: Record<ThemeName, Tokens> = {
   light: {
     name: 'light',
     isDark: false,
-    background: '#F7F8F5',
+    background: '#F8FAF6',
     surface: '#FFFFFF',
-    surfaceSubtle: '#EEF1ED',
-    text: '#17201B',
-    // Darkened from #69756E so secondary text also clears 4.5:1 on surfaceSubtle.
-    textSecondary: '#5B675F',
-    border: '#DCE3DD',
-    accent: '#477B63',
-    accentSoft: '#E4EEE7',
+    surfaceSubtle: '#F2F4F1',
+    text: '#191C1A',
+    textSecondary: '#3F4944',
+    border: '#BFC9C3',
+    accent: '#00513D',
+    accentSoft: '#DBE5DE',
     onAccent: '#FFFFFF',
-    accentSecondary: '#477B63',
-    success: '#477B63',
-    danger: '#B84C48',
-    scrim: 'rgba(23,32,27,.40)',
+    accentSecondary: '#A14005',
+    success: '#00513D',
+    danger: '#BA1A1A',
+    scrim: 'rgba(0,0,0,.40)',
+    surfaceLowest: '#FFFFFF',
+    surfaceLow: '#F2F4F1',
+    surfaceContainer: '#ECEFEB',
+    surfaceHigh: '#E6E9E5',
+    surfaceHighest: '#E0E3E0',
+    surfaceVariant: '#DBE5DE',
+    outline: '#6F7974',
+    outlineVariant: '#BFC9C3',
+    secondary: '#A14005',
+    onSecondary: '#FFFFFF',
+    secondaryContainer: '#FD844A',
+    onSecondaryContainer: '#6A2600',
+    tertiary: '#703530',
+    tertiaryContainer: '#8D4C46',
+    onTertiaryContainer: '#FFCDC7',
+    error: '#BA1A1A',
+    onError: '#FFFFFF',
+    errorContainer: '#FFDAD6',
+    onErrorContainer: '#93000A',
+    inverseSurface: '#2E312F',
+    inverseOnSurface: '#EFF1EE',
+    inversePrimary: '#90D4B9',
+    brandPine: '#246A54',
+    brandApricot: '#E8743B',
   },
   dark: {
     name: 'dark',
     isDark: true,
-    background: '#090C0B',
-    surface: '#141A17',
-    surfaceSubtle: '#1D2521',
-    text: '#F1F5F1',
-    textSecondary: '#A3AFA7',
-    border: '#2C3831',
-    accent: '#9BC7A8',
-    accentSoft: '#1E3327',
-    onAccent: '#0A1410',
-    accentSecondary: '#9BC7A8',
-    success: '#9BC7A8',
-    danger: '#F08B82',
+    background: '#111412',
+    surface: '#0B0F0D',
+    surfaceSubtle: '#1D201E',
+    text: '#E0E3E0',
+    textSecondary: '#BFC9C3',
+    border: '#3F4944',
+    accent: '#90D4B9',
+    accentSoft: '#272B29',
+    onAccent: '#003829',
+    accentSecondary: '#FFB596',
+    success: '#90D4B9',
+    danger: '#FFB4AB',
     scrim: 'rgba(0,0,0,.62)',
+    surfaceLowest: '#0B0F0D',
+    surfaceLow: '#191C1A',
+    surfaceContainer: '#1D201E',
+    surfaceHigh: '#272B29',
+    surfaceHighest: '#323633',
+    surfaceVariant: '#3F4944',
+    outline: '#89938D',
+    outlineVariant: '#3F4944',
+    secondary: '#FFB596',
+    onSecondary: '#581E00',
+    secondaryContainer: '#9B3B00',
+    onSecondaryContainer: '#FFC4AB',
+    tertiary: '#FFB4AC',
+    tertiaryContainer: '#8D4C46',
+    onTertiaryContainer: '#FFCDC7',
+    error: '#FFB4AB',
+    onError: '#690005',
+    errorContainer: '#93000A',
+    onErrorContainer: '#FFDAD6',
+    inverseSurface: '#E0E3E0',
+    inverseOnSurface: '#2E312F',
+    inversePrimary: '#246A54',
+    brandPine: '#90D4B9',
+    brandApricot: '#FFB596',
   },
   colorful: {
     name: 'colorful',
     isDark: false,
-    background: '#F4F1FA',
-    surface: '#FFFFFF',
-    surfaceSubtle: '#EBE5F5',
-    text: '#28243A',
-    // Darkened from #77718A so secondary text clears 4.5:1 on surfaceSubtle and background.
-    textSecondary: '#6A647D',
-    border: '#DCD5E9',
-    accent: '#7767C9',
-    accentSoft: '#EAE5F8',
+    background: '#FFF8F4',
+    surface: '#FFFCFA',
+    surfaceSubtle: '#FCE4D8',
+    text: '#191C1A',
+    textSecondary: '#6A2600',
+    border: '#F3C5AE',
+    accent: '#A14005',
+    accentSoft: '#FCE0CF',
     onAccent: '#FFFFFF',
-    accentSecondary: '#E49A78',
-    success: '#53866B',
-    danger: '#B84C48',
+    accentSecondary: '#00513D',
+    success: '#00513D',
+    danger: '#BA1A1A',
     scrim: 'rgba(40,36,58,.40)',
+    surfaceLowest: '#FFFCFA',
+    surfaceLow: '#FFF1E8',
+    surfaceContainer: '#FCE4D8',
+    surfaceHigh: '#F8D6C4',
+    surfaceHighest: '#F3C5AE',
+    surfaceVariant: '#FCE0CF',
+    outline: '#8D4C46',
+    outlineVariant: '#F3C5AE',
+    secondary: '#00513D',
+    onSecondary: '#FFFFFF',
+    secondaryContainer: '#A2E7CB',
+    onSecondaryContainer: '#003829',
+    tertiary: '#703530',
+    tertiaryContainer: '#8D4C46',
+    onTertiaryContainer: '#FFCDC7',
+    error: '#BA1A1A',
+    onError: '#FFFFFF',
+    errorContainer: '#FFDAD6',
+    onErrorContainer: '#93000A',
+    inverseSurface: '#2E312F',
+    inverseOnSurface: '#FFF8F4',
+    inversePrimary: '#246A54',
+    brandPine: '#00513D',
+    brandApricot: '#E8743B',
   },
 };
 
@@ -94,9 +188,12 @@ function blend(from: string, to: string, amount: number): string {
 }
 
 export function applyHighContrast(t: Tokens): Tokens {
+  const stronger = blend(t.textSecondary, t.text, 0.75);
   return {
     ...t,
-    textSecondary: blend(t.textSecondary, t.text, 0.75),
-    border: t.textSecondary,
+    textSecondary: stronger,
+    border: stronger,
+    outline: stronger,
+    outlineVariant: stronger,
   };
 }
