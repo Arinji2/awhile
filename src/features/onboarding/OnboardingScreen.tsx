@@ -100,8 +100,9 @@ export function OnboardingScreen() {
               and it never watches what you do.
             </Text>
             <Text variant="body" color={t.textSecondary}>
-              Surprise Extension is on by default: a little extra time may quietly be added, with no
-              alert at your planned end. You can switch it off any time.
+              Surprise Extension is on by default: extra time may be quietly added in small bits
+              along the way, with no alert at your planned end. You&apos;ll see the total when the
+              block ends.
             </Text>
           </View>
         </View>

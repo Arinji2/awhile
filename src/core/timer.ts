@@ -1,12 +1,12 @@
+import { extensionSchedule } from './extension';
 import type { ActiveBlock, EndReason } from './types';
 
-export type Phase = 'focus' | 'overtime' | 'done';
+export type Phase = 'focus' | 'done';
 
 export interface TimerSnapshot {
   phase: Phase;
   activeMs: number;
   remainingMs: number;
-  overtimeMs: number;
   progress: number;
   endReason: Exclude<EndReason, 'early'> | null;
   endedAt: number | null;
@@ -20,6 +20,15 @@ export function activeMsAt(b: ActiveBlock, now: number): number {
   return Math.min(targetMs(b), b.activeMsAccrued + live);
 }
 
+/** Extension slices revealed so far, based on the block's own active clock. */
+export function grantedExtensionMs(b: ActiveBlock, activeMs: number): number {
+  let granted = 0;
+  for (const step of extensionSchedule(b.id, b.plannedMs, b.extensionMs)) {
+    if (activeMs >= step.atMs) granted += step.amountMs;
+  }
+  return Math.min(granted, b.extensionMs);
+}
+
 function done(
   b: ActiveBlock,
   active: number,
@@ -30,7 +39,6 @@ function done(
     phase: 'done',
     activeMs: active,
     remainingMs: 0,
-    overtimeMs: Math.max(0, active - b.plannedMs),
     progress: 1,
     endReason: reason,
     endedAt: at,
@@ -53,13 +61,16 @@ export function snapshot(b: ActiveBlock, now: number): TimerSnapshot {
   } else if (hs !== null && now >= hs) {
     return done(b, b.activeMsAccrued, 'hard_stop', hs);
   }
+
   const activeMs = activeMsAt(b, now);
+  const granted = grantedExtensionMs(b, activeMs);
   return {
-    phase: activeMs < b.plannedMs ? 'focus' : 'overtime',
+    phase: 'focus',
     activeMs,
-    remainingMs: Math.max(0, b.plannedMs - activeMs),
-    overtimeMs: Math.max(0, activeMs - b.plannedMs),
-    progress: Math.min(1, activeMs / b.plannedMs),
+    // The countdown never resets to a "+" display: revealed slices simply
+    // extend the number of seconds still to go.
+    remainingMs: Math.max(0, b.plannedMs - activeMs + granted),
+    progress: Math.min(1, activeMs / target),
     endReason: null,
     endedAt: null,
   };

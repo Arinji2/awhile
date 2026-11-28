@@ -16,7 +16,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-export type RingPhase = 'idle' | 'focus' | 'paused' | 'overtime' | 'complete';
+export type RingPhase = 'idle' | 'focus' | 'paused' | 'complete';
 
 interface TimerRingProps {
   size: number;
@@ -48,7 +48,6 @@ export function TimerRing({
   const circumference = 2 * Math.PI * radius;
   const arcProgress = isExternal ? progress : internal;
 
-  const haloOpacity = useSharedValue(0);
   const arcOpacity = useSharedValue(1);
   const completeMix = useSharedValue(0);
 
@@ -66,11 +65,6 @@ export function TimerRing({
   }, [progress, isExternal, reduced, animationMs, internal]);
 
   useEffect(() => {
-    const target = phase === 'overtime' ? 0.45 : 0;
-    haloOpacity.value = reduced ? target : withTiming(target, { duration: 400 });
-  }, [phase, reduced, haloOpacity]);
-
-  useEffect(() => {
     const target = phase === 'paused' ? 0.5 : 1;
     arcOpacity.value = reduced ? target : withTiming(target, { duration: DUR.fast });
   }, [phase, reduced, arcOpacity]);
@@ -86,10 +80,6 @@ export function TimerRing({
     stroke: interpolateColor(completeMix.value, [0, 1], [t.accent, t.success]),
   }));
 
-  const haloProps = useAnimatedProps(() => ({
-    opacity: haloOpacity.value,
-  }));
-
   return (
     <View
       accessible
@@ -98,15 +88,6 @@ export function TimerRing({
       accessibilityLiveRegion="none"
       style={{ width: outer, height: outer }}>
       <Svg width={outer} height={outer}>
-        <AnimatedCircle
-          cx={center}
-          cy={center}
-          r={radius + stroke * 1.6}
-          fill="none"
-          stroke={t.accentSecondary}
-          strokeWidth={2}
-          animatedProps={haloProps}
-        />
         <Circle
           cx={center}
           cy={center}

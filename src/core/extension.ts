@@ -51,6 +51,75 @@ export function computeCeilingMin(i: CeilingInput): number {
   return Math.max(0, c);
 }
 
+export interface ExtensionStep {
+  /** Active time at which this slice becomes part of the visible countdown. */
+  readonly atMs: number;
+  readonly amountMs: number;
+}
+
+function seedFrom(id: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < id.length; index += 1) {
+    hash ^= id.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function seededRng(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Splits the secretly chosen extension into small slices at random points
+ * during the planned block. Derived from the block id so it survives restarts
+ * without changing the stored model.
+ */
+export function extensionSchedule(
+  blockId: string,
+  plannedMs: number,
+  extensionMs: number
+): ExtensionStep[] {
+  if (extensionMs <= 0 || plannedMs <= 0) return [];
+
+  const totalSeconds = Math.max(1, Math.round(extensionMs / MS.second));
+  const count = Math.min(12, Math.max(1, Math.round(totalSeconds / 30)));
+  const rng = seededRng(seedFrom(blockId));
+  const weights = Array.from({ length: count }, () => 0.7 + rng() * 0.6);
+  const weightSum = weights.reduce((sum, weight) => sum + weight, 0);
+
+  let remainingSeconds = totalSeconds;
+  const amounts = weights.map((weight, index) => {
+    if (index === count - 1) return remainingSeconds;
+    const share = Math.max(
+      1,
+      Math.min(
+        remainingSeconds - (count - index - 1),
+        Math.round((totalSeconds * weight) / weightSum)
+      )
+    );
+    remainingSeconds -= share;
+    return share;
+  });
+
+  const times = weights.map(
+    () => Math.round((0.08 + rng() * 0.84) * (plannedMs / MS.second)) * MS.second
+  );
+  times.sort((a, b) => a - b);
+
+  return times.map((atMs, index) => ({
+    atMs,
+    amountMs: (amounts[index] ?? 0) * MS.second,
+  }));
+}
+
 export interface WeightedOutcome {
   readonly minutes: number;
   readonly pct: number;

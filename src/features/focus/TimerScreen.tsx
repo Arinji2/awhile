@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import Animated, {
-  FadeIn,
-  FadeOut,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -11,7 +9,7 @@ import Animated, {
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { useBackHandler } from '@/app/useBackHandler';
-import { formatClock, formatOvertime } from '@/core/format';
+import { formatClock } from '@/core/format';
 import { snapshot } from '@/core/timer';
 import { finishBlock, pauseBlock, resumeBlock, updateLabel } from '@/controller/focusController';
 import { getPermissionStatus } from '@/services/notifications';
@@ -77,7 +75,6 @@ export function TimerScreen() {
 
   const snap = block === null ? null : snapshot(block, now);
   const paused = block !== null && block.status === 'paused';
-  const overtime = snap?.phase === 'overtime';
   const finished = snap?.phase === 'done';
 
   const ringPop = useSharedValue(1);
@@ -118,16 +115,14 @@ export function TimerScreen() {
 
   if (block === null || snap === null) return null;
 
-  const ringPhase: RingPhase = paused ? 'paused' : overtime ? 'overtime' : 'focus';
-  const display = formatClock(Math.ceil(snap.remainingMs / 1000));
-  const text = overtime ? formatOvertime(snap.overtimeMs) : display;
-  const numeralPhase = overtime ? 'overtime' : 'focus';
+  const ringPhase: RingPhase = paused ? 'paused' : 'focus';
+  const text = formatClock(Math.ceil(snap.remainingMs / 1000));
   const ringSize = 248;
-  const stateLabel = paused ? 'PAUSED' : overtime ? 'OVERTIME' : 'FOCUS';
-  const sublabel = paused ? 'Paused' : overtime ? 'Your focus is still going' : 'Time remaining';
+  const stateLabel = paused ? 'PAUSED' : 'FOCUS';
+  const sublabel = paused ? 'Paused' : 'Time remaining';
 
   const handleFinish = () => {
-    if (overtime || finished) void finishBlock();
+    if (finished) void finishBlock();
     else openFinish();
   };
 
@@ -183,13 +178,7 @@ export function TimerScreen() {
               phase={ringPhase}
               accessibilityLabel={`${stateLabel} ${text}`}>
               <Animated.View style={[styles.numeralLayer, dimStyle]}>
-                <Animated.View
-                  key={numeralPhase}
-                  entering={reduced ? undefined : FadeIn.duration(200)}
-                  exiting={reduced ? undefined : FadeOut.duration(200)}
-                  style={styles.numeralLayer}>
-                  <TimerText value={text} size={ringSize} />
-                </Animated.View>
+                <TimerText value={text} size={ringSize} />
               </Animated.View>
             </TimerRing>
           </Animated.View>
@@ -204,7 +193,7 @@ export function TimerScreen() {
             onPress={() => void (paused ? resumeBlock() : pauseBlock())}
           />
           <Button label="Finish" variant="outline" onPress={handleFinish} />
-          {!overtime && !finished ? (
+          {!finished ? (
             <Text variant="meta" className="text-center">
               {block.extensionEnabled ? 'Surprise on' : 'Surprise off'}
             </Text>

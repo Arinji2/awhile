@@ -5,13 +5,20 @@ import {
   baseCeilingMin,
   buildDistribution,
   computeCeilingMin,
+  extensionSchedule,
   pickExtensionMs,
 } from '../src/core/extension';
-import { formatClock, formatDuration, formatOvertime, spokenDuration } from '../src/core/format';
+import { formatClock, formatDuration, spokenDuration } from '../src/core/format';
 import { DEFAULT_PROFILE, applyRating } from '../src/core/profile';
 import { parseExport } from '../src/core/schema';
 import { shortBlockSuggestion } from '../src/core/stats';
-import { activeMsAt, pauseBlock, resumeBlock, snapshot } from '../src/core/timer';
+import {
+  activeMsAt,
+  grantedExtensionMs,
+  pauseBlock,
+  resumeBlock,
+  snapshot,
+} from '../src/core/timer';
 import { formatClockTime, nextOccurrence } from '../src/core/time';
 import type {
   ActiveBlock,
@@ -182,9 +189,9 @@ assert.equal(paused.activeMsAccrued, 10 * MS.minute);
 const resumed = resumeBlock(paused, START + 17 * MS.minute);
 assert.equal(activeMsAt(resumed, START + 18 * MS.minute), 11 * MS.minute);
 
-const overtime = snapshot(resumed, START + 33 * MS.minute);
-assert.equal(overtime.phase, 'overtime');
-assert.equal(overtime.overtimeMs, MS.minute);
+const stillCountingDown = snapshot(resumed, START + 33 * MS.minute);
+assert.equal(stillCountingDown.phase, 'focus');
+assert.equal(stillCountingDown.remainingMs, 4 * MS.minute);
 
 const completed = snapshot(resumed, START + 37 * MS.minute);
 assert.equal(completed.phase, 'done');
@@ -203,6 +210,28 @@ const pausedPastStop = snapshot(
 assert.equal(pausedPastStop.phase, 'done');
 assert.equal(pausedPastStop.endReason, 'hard_stop');
 assert.equal(pausedPastStop.activeMs, 10 * MS.minute);
+
+// 6b. Hidden extension is split into small slices and revealed over the block.
+const schedule = extensionSchedule('active', 25 * MS.minute, 5 * MS.minute);
+assert.deepEqual(schedule, extensionSchedule('active', 25 * MS.minute, 5 * MS.minute));
+assert.equal(
+  schedule.reduce((sum, step) => sum + step.amountMs, 0),
+  5 * MS.minute
+);
+assert.ok(schedule.length >= 1 && schedule.length <= 12);
+assert.ok(
+  schedule.every(
+    (step, index) =>
+      step.amountMs > 0 &&
+      step.atMs > 0 &&
+      step.atMs < 25 * MS.minute &&
+      (index === 0 || step.atMs >= (schedule[index - 1]?.atMs ?? 0))
+  )
+);
+assert.equal(grantedExtensionMs(running, 0), 0);
+assert.equal(grantedExtensionMs(running, 25 * MS.minute), 5 * MS.minute);
+assert.equal(snapshot(running, START + MS.minute).remainingMs, 24 * MS.minute);
+assert.equal(extensionSchedule('active', 25 * MS.minute, 0).length, 0);
 
 // 7. Rating adaptation: at most one notch, bounded to one level either side.
 let profile: LearningProfile = DEFAULT_PROFILE;
@@ -294,7 +323,6 @@ if (orphaned.ok) {
 assert.equal(formatClock(25 * MS.minute), '25:00');
 assert.equal(formatClock(3_600_000), '1:00:00');
 assert.equal(formatClock(59_500), '01:00');
-assert.equal(formatOvertime(138_000), '+02:18');
 assert.equal(formatDuration(2 * MS.hour + 21 * MS.minute), '2h 21m');
 assert.equal(formatDuration(45 * MS.minute), '45m');
 assert.equal(formatDuration(0), '0m');

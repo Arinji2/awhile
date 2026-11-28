@@ -78,6 +78,11 @@ export function ResultScreen() {
           <Text variant="heading" className="text-center">
             {headline}
           </Text>
+          {showFeedback ? (
+            <Text variant="meta" color={t.accent} className="text-center">
+              {formatDuration(extraMs)} quietly added along the way.
+            </Text>
+          ) : null}
         </View>
 
         <View className="gap-5">

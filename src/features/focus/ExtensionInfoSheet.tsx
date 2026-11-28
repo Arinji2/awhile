@@ -22,8 +22,9 @@ export function ExtensionInfoSheet({ onClose }: ExtensionInfoSheetProps) {
   return (
     <View className="gap-4 pb-2">
       <Text variant="body">
-        When Surprise Extension is on, a little extra time may be quietly added to your planned
-        block. You won&apos;t know the amount, and there&apos;s no alert at the planned end.
+        When Surprise Extension is on, extra time may be quietly added in small bits while you
+        focus. You won&apos;t know the amount until the block ends, and there&apos;s no alert at the
+        planned end.
       </Text>
       <Text variant="body" color={t.textSecondary}>
         It always has a limit, and it never runs past a hard stop. Pause, finish, change the

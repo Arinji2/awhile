@@ -9,13 +9,6 @@ export function formatClock(ms: number): string {
   return `${pad2(minutes)}:${pad2(seconds)}`;
 }
 
-export function formatOvertime(ms: number): string {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `+${pad2(minutes)}:${pad2(seconds)}`;
-}
-
 export function formatDuration(ms: number): string {
   if (ms < 1000) return '0m';
   if (ms < 60_000) return '<1m';
