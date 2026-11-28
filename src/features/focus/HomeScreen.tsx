@@ -8,19 +8,22 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { assessBurnout } from '@/core/burnout';
 import { DURATION_PRESETS_MIN, LABEL_MAX_LENGTH, MS } from '@/core/constants';
+import { effectiveLevel } from '@/core/extension';
 import { formatClock, formatDuration } from '@/core/format';
 import { dailySummaries } from '@/core/stats';
 import { dayKey } from '@/core/time';
 import { startBlock } from '@/controller/focusController';
 import { tap } from '@/services/haptics';
-import { useBlocks, usePrefs, useSessions } from '@/store/selectors';
+import { useBlocks, useBreaks, usePrefs, useProfile, useSessions } from '@/store/selectors';
 import { useSheet } from '@/store/sheetStore';
 import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
 import { EASE_OUT } from '@/theme/motion';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { Icon } from '@/ui/Icon';
@@ -55,7 +58,9 @@ export function HomeScreen() {
   const reduced = useReducedMotionPref();
   const prefs = usePrefs();
   const blocks = useBlocks();
+  const breaks = useBreaks();
   const sessions = useSessions();
+  const profile = useProfile();
   const { width, height } = useWindowDimensions();
   const draftLabel = useUiStore((state) => state.draftLabel);
   const duration = useUiStore((state) => state.draftDurationMin);
@@ -106,6 +111,27 @@ export function HomeScreen() {
     [blocks, sessions, now]
   );
 
+  const burnout = useMemo(
+    () =>
+      assessBurnout({
+        now,
+        level: effectiveLevel(profile, prefs.extensionLevel),
+        enabled: prefs.burnoutGuard,
+        blocks,
+        breaks,
+        sessions,
+        activeSessionId: null,
+        profile,
+      }),
+    [now, profile, prefs.extensionLevel, prefs.burnoutGuard, blocks, breaks, sessions]
+  );
+  const burnoutMessage =
+    burnout.level === 'cooldown'
+      ? 'Heavy stretch today — this block will end at your planned time.'
+      : burnout.level === 'high'
+        ? 'Long focus streak today — pacing will stay light.'
+        : null;
+
   const start = () => {
     void startBlock({ durationMin: duration, label: draftLabel, continueSession: false });
   };
@@ -144,6 +170,10 @@ export function HomeScreen() {
                 <View className="w-10" />
               )}
             </View>
+
+            {prefs.extensionEnabled && burnoutMessage ? (
+              <Banner message={burnoutMessage} tone="warn" />
+            ) : null}
 
             <View className="gap-3">
               <Text variant="title">What would you like to focus on?</Text>

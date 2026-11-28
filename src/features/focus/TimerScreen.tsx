@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -10,6 +10,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { useBackHandler } from '@/app/useBackHandler';
 import { formatClock } from '@/core/format';
+import { buildPacingProfile, localTickDurationMs } from '@/core/pacing';
 import { snapshot } from '@/core/timer';
 import { finishBlock, pauseBlock, resumeBlock, updateLabel } from '@/controller/focusController';
 import { getPermissionStatus } from '@/services/notifications';
@@ -73,6 +74,22 @@ export function TimerScreen() {
   const snap = block === null ? null : snapshot(block, now);
   const paused = block !== null && block.status === 'paused';
   const finished = snap?.phase === 'done';
+
+  const pacingId = block?.id ?? null;
+  const pacingPlannedMs = block?.plannedMs ?? 0;
+  const pacingExtensionMs = block?.extensionMs ?? 0;
+  const pacingLevel = block?.extensionLevel ?? 'intense';
+  const pacing = useMemo(
+    () =>
+      pacingId === null
+        ? null
+        : buildPacingProfile(pacingId, pacingPlannedMs, pacingExtensionMs, pacingLevel),
+    [pacingId, pacingPlannedMs, pacingExtensionMs, pacingLevel]
+  );
+  const tickDurationMs =
+    block && snap && snap.phase === 'focus' && pacing
+      ? localTickDurationMs(snap.activeMs, block.plannedMs, block.extensionMs, pacing)
+      : 1000;
 
   const ringPop = useSharedValue(1);
   const dim = useSharedValue(0);
@@ -194,6 +211,7 @@ export function TimerScreen() {
                 size={ringSize}
                 progress={snap.progress}
                 phase={ringPhase}
+                animationMs={tickDurationMs}
                 accessibilityLabel={`${stateLabel} ${text}`}>
                 <Animated.View style={[styles.numeralLayer, dimStyle, { gap: 4 }]}>
                   <TimerText value={text} size={ringSize} />

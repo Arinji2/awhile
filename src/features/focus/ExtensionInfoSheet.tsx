@@ -14,8 +14,8 @@ interface ExtensionInfoSheetProps {
 const RULES = [
   {
     icon: 'shuffle' as const,
-    title: 'Random, quiet additions',
-    body: "Each block draws a random amount — sometimes there's no extension at all. Small slices slip in silently while you focus.",
+    title: 'Quiet, seamless pacing',
+    body: 'Each block picks a hidden extra amount — sometimes none at all. Instead of jumping the clock, time gently paces itself while you focus.',
     accent: 'secondary' as const,
   },
   {
@@ -32,8 +32,8 @@ const RULES = [
   },
   {
     icon: 'activity' as const,
-    title: 'Adapts to avoid burnout',
-    body: 'It tracks how the extra time feels and adjusts future extensions so you don’t get pushed too far.',
+    title: 'Adapts & guards against burnout',
+    body: 'Learns from your ratings and watches for heavy stretches without breaks, easing off automatically when you need a lighter finish.',
     accent: 'primary' as const,
   },
 ];

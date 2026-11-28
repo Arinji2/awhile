@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import { buildPacingProfile, nextDisplayBoundaryActiveMs } from '@/core/pacing';
 import { activeMsAt, scheduledEndAt, snapshot } from '@/core/timer';
 import { reconcile } from '@/controller/focusController';
 import { useAppStore } from '@/store/useAppStore';
@@ -31,6 +32,23 @@ export function useTicker(enabled: boolean): number {
         const active = activeMsAt(block, current);
         const remainder = active % 1000;
         delay = remainder === 0 ? 1000 : 1000 - remainder;
+
+        const pacing = buildPacingProfile(
+          block.id,
+          block.plannedMs,
+          block.extensionMs,
+          block.extensionLevel ?? 'intense'
+        );
+        const nextFlipAtActive = nextDisplayBoundaryActiveMs(
+          active,
+          block.plannedMs,
+          block.extensionMs,
+          pacing
+        );
+        if (nextFlipAtActive !== null) {
+          const untilFlip = nextFlipAtActive - active;
+          if (untilFlip > 0) delay = untilFlip;
+        }
 
         const end = scheduledEndAt(block);
         if (end !== null) {

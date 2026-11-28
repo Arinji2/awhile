@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 
+import { assessBurnout } from '@/core/burnout';
 import { MS } from '@/core/constants';
+import { effectiveLevel } from '@/core/extension';
 import { formatDuration, formatMinutes } from '@/core/format';
 import type { Rating } from '@/core/types';
 import {
@@ -11,7 +13,15 @@ import {
   startAnotherBlock,
   startBreak,
 } from '@/controller/focusController';
-import { useBlock, useFlow } from '@/store/selectors';
+import {
+  useBlock,
+  useBlocks,
+  useBreaks,
+  useFlow,
+  usePrefs,
+  useProfile,
+  useSessions,
+} from '@/store/selectors';
 import { useSheet } from '@/store/sheetStore';
 import { DUR } from '@/theme/motion';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
@@ -37,12 +47,27 @@ export function ResultScreen() {
   const flow = useFlow();
   const blockId = flow.kind === 'result' ? flow.blockId : null;
   const block = useBlock(blockId);
+  const blocks = useBlocks();
+  const breaks = useBreaks();
+  const sessions = useSessions();
+  const profile = useProfile();
+  const prefs = usePrefs();
   const { open } = useSheet();
   const [noted, setNoted] = useState(false);
   const trackedMs = useCountUp(block?.activeMs ?? 0, reduced);
 
   if (block === null) return null;
 
+  const burnout = assessBurnout({
+    now: block.endedAt,
+    level: effectiveLevel(profile, prefs.extensionLevel),
+    enabled: prefs.burnoutGuard,
+    blocks,
+    breaks,
+    sessions,
+    activeSessionId: block.sessionId,
+    profile,
+  });
   const extraMs = Math.max(0, block.activeMs - block.plannedMs);
   const showFeedback = extraMs >= 1000;
   const rated = block.ratedAt !== null;
@@ -179,6 +204,11 @@ export function ResultScreen() {
         ) : null}
 
         <View className="gap-2">
+          {burnout.suggestBreak ? (
+            <Text variant="meta" color={t.textSecondary} className="text-center">
+              {burnout.metrics.sessionBlocksSinceBreak} blocks without a break — a short rest helps.
+            </Text>
+          ) : null}
           <Button
             label="Take a break"
             onPress={() => {

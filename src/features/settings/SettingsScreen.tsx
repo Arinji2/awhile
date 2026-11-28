@@ -250,6 +250,12 @@ export function SettingsScreen() {
                   />
                 ))}
               </View>
+              <ToggleRow
+                label="Burnout protection"
+                sublabel="Eases or pauses extensions after heavy stretches."
+                value={prefs.burnoutGuard}
+                onValueChange={(burnoutGuard) => patch({ burnoutGuard })}
+              />
               <View style={{ height: 1, backgroundColor: t.outlineVariant, opacity: 0.6 }} />
               <ActionRow
                 label="Hard stop"
