@@ -18,6 +18,7 @@ import { useSheet } from '@/store/sheetStore';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Banner } from '@/ui/Banner';
+import { BrandMark } from '@/ui/BrandMark';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { PressableScale } from '@/ui/PressableScale';
@@ -128,7 +129,7 @@ export function TimerScreen() {
     <Screen>
       <View className="flex-1">
         <View className="flex-row items-center justify-between py-1">
-          <View className="w-12" />
+          <BrandMark />
           <PressableScale
             haptic
             accessibilityRole="button"
@@ -175,6 +176,25 @@ export function TimerScreen() {
           </Text>
         </View>
 
+        <View className="flex-row items-center justify-center gap-2">
+          <View
+            className="h-9 flex-row items-center gap-2 rounded-full border px-3"
+            style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
+            <Icon name="clock" size={15} color={t.accent} />
+            <Text variant="micro" color={t.textSecondary}>
+              Planned {formatClock(block.plannedMs)}
+            </Text>
+          </View>
+          <View
+            className="h-9 flex-row items-center gap-2 rounded-full border px-3"
+            style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
+            <Icon name="shuffle" size={15} color={t.accentSecondary} />
+            <Text variant="micro" color={t.textSecondary}>
+              {block.extensionEnabled ? 'Random slices' : 'No extension'}
+            </Text>
+          </View>
+        </View>
+
         <View className="flex-1 items-center justify-center">
           <View className="relative items-center justify-center">
             <View
@@ -201,6 +221,9 @@ export function TimerScreen() {
               </TimerRing>
             </Animated.View>
           </View>
+          <Text variant="micro" color={t.textSecondary} className="pt-4">
+            Stay a little longer.
+          </Text>
         </View>
 
         <View className="gap-3 pb-10">

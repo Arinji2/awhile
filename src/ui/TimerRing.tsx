@@ -16,7 +16,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const GAP_FRACTION = 0.135;
-const SPARK_ANGLE = (-26.3 * Math.PI) / 180;
+const SPARK_ANGLE = (-35 * Math.PI) / 180;
 
 export type RingPhase = 'idle' | 'focus' | 'paused' | 'complete';
 
@@ -50,8 +50,9 @@ export function TimerRing({
   const circumference = 2 * Math.PI * radius;
   const dashLength = circumference * (1 - GAP_FRACTION);
   const arcProgress = isExternal ? progress : internal;
-  const sparkX = center + radius * Math.cos(SPARK_ANGLE);
-  const sparkY = center + radius * Math.sin(SPARK_ANGLE);
+  const sparkRadius = radius + stroke * 1.9;
+  const sparkX = center + sparkRadius * Math.cos(SPARK_ANGLE);
+  const sparkY = center + sparkRadius * Math.sin(SPARK_ANGLE);
   const rotation = `rotate(-45 ${center} ${center})`;
 
   const arcOpacity = useSharedValue(1);
