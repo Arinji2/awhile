@@ -90,9 +90,10 @@ export function extensionSchedule(
   if (extensionMs <= 0 || plannedMs <= 0) return [];
 
   const totalSeconds = Math.max(1, Math.round(extensionMs / MS.second));
-  const count = Math.min(12, Math.max(1, Math.round(totalSeconds / 30)));
+  // Prefer one-second slices; cap the count so very long extensions stay cheap.
+  const count = Math.min(240, totalSeconds);
   const rng = seededRng(seedFrom(blockId));
-  const weights = Array.from({ length: count }, () => 0.7 + rng() * 0.6);
+  const weights = Array.from({ length: count }, () => 0.85 + rng() * 0.3);
   const weightSum = weights.reduce((sum, weight) => sum + weight, 0);
 
   let remainingSeconds = totalSeconds;
@@ -109,8 +110,12 @@ export function extensionSchedule(
     return share;
   });
 
+  // Spread slices across the planned block with a little jitter, so a single
+  // reveal is only a second or two rather than a visible chunk of minutes.
+  const windowStart = Math.round(plannedMs * 0.08);
+  const span = Math.max(1, Math.round(plannedMs * 0.84));
   const times = weights.map(
-    () => Math.round((0.08 + rng() * 0.84) * (plannedMs / MS.second)) * MS.second
+    (_, index) => windowStart + Math.round(((index + rng()) / count) * span)
   );
   times.sort((a, b) => a - b);
 

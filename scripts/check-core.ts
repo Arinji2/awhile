@@ -218,7 +218,7 @@ assert.equal(
   schedule.reduce((sum, step) => sum + step.amountMs, 0),
   5 * MS.minute
 );
-assert.ok(schedule.length >= 1 && schedule.length <= 12);
+assert.ok(schedule.length >= 1 && schedule.length <= 240);
 assert.ok(
   schedule.every(
     (step, index) =>
@@ -232,6 +232,15 @@ assert.equal(grantedExtensionMs(running, 0), 0);
 assert.equal(grantedExtensionMs(running, 25 * MS.minute), 5 * MS.minute);
 assert.equal(snapshot(running, START + MS.minute).remainingMs, 24 * MS.minute);
 assert.equal(extensionSchedule('active', 25 * MS.minute, 0).length, 0);
+
+// Slices are one second at a time on short blocks, so no jump looks out of place.
+const shortSchedule = extensionSchedule('short', MS.minute, 30 * MS.second);
+assert.equal(shortSchedule.length, 30);
+assert.ok(shortSchedule.every((step) => step.amountMs === MS.second));
+assert.equal(
+  shortSchedule.reduce((sum, step) => sum + step.amountMs, 0),
+  30 * MS.second
+);
 
 // 7. Rating adaptation: at most one notch, bounded to one level either side.
 let profile: LearningProfile = DEFAULT_PROFILE;
