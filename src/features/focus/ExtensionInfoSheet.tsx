@@ -13,9 +13,9 @@ interface ExtensionInfoSheetProps {
 
 const RULES = [
   {
-    icon: 'plus-circle' as const,
-    title: 'Quiet 5-second additions',
-    body: 'Small slices slip in silently while you focus.',
+    icon: 'shuffle' as const,
+    title: 'Random, quiet additions',
+    body: "Each block draws a random amount — sometimes there's no extension at all. Small slices slip in silently while you focus.",
     accent: 'secondary' as const,
   },
   {
@@ -31,9 +31,9 @@ const RULES = [
     accent: 'primary' as const,
   },
   {
-    icon: 'lock' as const,
-    title: 'Zero monitoring',
-    body: 'No tracking, no analytics, no network access.',
+    icon: 'activity' as const,
+    title: 'Adapts to avoid burnout',
+    body: 'It tracks how the extra time feels and adjusts future extensions so you don’t get pushed too far.',
     accent: 'primary' as const,
   },
 ];
