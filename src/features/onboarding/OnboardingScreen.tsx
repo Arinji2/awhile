@@ -53,6 +53,24 @@ function Brand() {
   );
 }
 
+function SectionLabel({ children }: { children: string }) {
+  const { t } = useTheme();
+  return (
+    <View className="flex-row items-center gap-2">
+      <View style={{ width: 16, height: 1, backgroundColor: t.accent }} />
+      <Text variant="micro" color={t.textSecondary} style={{ letterSpacing: 1.4 }}>
+        {children}
+      </Text>
+      <View style={{ flex: 1, height: 1, backgroundColor: t.border }} />
+    </View>
+  );
+}
+
+function Divider() {
+  const { t } = useTheme();
+  return <View style={{ height: 1, backgroundColor: t.border }} className="my-1" />;
+}
+
 function HeroGraphic() {
   const { t } = useTheme();
   const reduced = useReducedMotionPref();
@@ -87,16 +105,16 @@ function HeroGraphic() {
   const orbitStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${orbit.value}deg` }] }));
 
   return (
-    <View style={{ width: 210, height: 138, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 200, height: 126, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View
         pointerEvents="none"
         style={[
           orbitStyle,
           {
             position: 'absolute',
-            width: 166,
-            height: 166,
-            borderRadius: 83,
+            width: 150,
+            height: 150,
+            borderRadius: 75,
             borderWidth: 1,
             borderColor: t.border,
           },
@@ -105,7 +123,7 @@ function HeroGraphic() {
           style={{
             position: 'absolute',
             top: -3,
-            left: 80,
+            left: 72,
             width: 6,
             height: 6,
             borderRadius: 3,
@@ -118,9 +136,9 @@ function HeroGraphic() {
         style={[
           ringStyle,
           {
-            width: 112,
-            height: 112,
-            borderRadius: 56,
+            width: 104,
+            height: 104,
+            borderRadius: 52,
             backgroundColor: t.surface,
             borderColor: t.border,
             borderWidth: 9,
@@ -128,7 +146,7 @@ function HeroGraphic() {
             justifyContent: 'center',
           },
         ]}>
-        <Icon name="clock" size={42} color={t.accent} />
+        <Icon name="clock" size={38} color={t.accent} />
       </Animated.View>
 
       <Animated.View
@@ -137,7 +155,7 @@ function HeroGraphic() {
           {
             position: 'absolute',
             top: 0,
-            right: 18,
+            right: 14,
             width: 40,
             height: 40,
             borderRadius: 20,
@@ -154,7 +172,7 @@ function HeroGraphic() {
       <View
         style={{
           position: 'absolute',
-          top: 48,
+          top: 42,
           right: 0,
           width: 36,
           height: 36,
@@ -174,7 +192,7 @@ function HeroGraphic() {
           {
             position: 'absolute',
             bottom: 0,
-            left: 18,
+            left: 14,
             width: 40,
             height: 40,
             borderRadius: 20,
@@ -198,7 +216,7 @@ function HeroGraphic() {
 function FlowStep({ icon, title, caption }: { icon: IconName; title: string; caption: string }) {
   const { t } = useTheme();
   return (
-    <View className="flex-1 items-center gap-1">
+    <View className="flex-1 items-center gap-2 py-1">
       <View
         className="h-9 w-9 items-center justify-center rounded-full"
         style={{ backgroundColor: t.accentSoft }}>
@@ -218,14 +236,20 @@ function GuardCard({ icon, title, caption }: { icon: IconName; title: string; ca
   const { t } = useTheme();
   return (
     <View
-      className="min-h-16 flex-1 gap-1 rounded-2xl p-2"
-      style={{ backgroundColor: t.surface, borderColor: t.border, borderWidth: 1 }}>
+      className="flex-1 gap-2 rounded-2xl p-3"
+      style={{
+        minHeight: 78,
+        backgroundColor: t.surface,
+        borderColor: t.border,
+        borderWidth: 1,
+      }}>
       <View className="flex-row items-center gap-1">
-        <Icon name={icon} size={14} color={t.accent} />
+        <Icon name={icon} size={15} color={t.accent} />
         <Text variant="meta" numberOfLines={1}>
           {title}
         </Text>
       </View>
+      <View style={{ height: 1, backgroundColor: t.border }} />
       <Text variant="micro" color={t.textSecondary} numberOfLines={2}>
         {caption}
       </Text>
@@ -334,7 +358,7 @@ export function OnboardingScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         className="flex-1">
-        <View style={{ width }} className="flex-1 gap-4 px-6 pb-6 pt-8">
+        <View style={{ width }} className="flex-1 gap-3 px-6 pb-8 pt-10">
           <Animated.View entering={enter(0)}>
             <Brand />
           </Animated.View>
@@ -343,18 +367,17 @@ export function OnboardingScreen() {
           </Animated.View>
           <Animated.View entering={enter(120)} className="gap-2">
             <Text variant="heading">Focus now. A little longer later.</Text>
-            <Text variant="meta" color={t.textSecondary}>
+            <Text variant="meta" color={t.textSecondary} style={{ lineHeight: 19 }}>
               Awhile is a personal timer. Each block secretly picks a random amount of extra time —
               you can&apos;t see it, and nothing happens at your planned end.
             </Text>
-            <Text variant="meta" color={t.textSecondary}>
+            <Text variant="meta" color={t.textSecondary} style={{ lineHeight: 19 }}>
               Only the final total is revealed when the block finishes.
             </Text>
           </Animated.View>
-          <Animated.View entering={enter(180)} className="gap-2">
-            <Text variant="micro" uppercase color={t.textSecondary}>
-              How it works
-            </Text>
+          <Divider />
+          <Animated.View entering={enter(180)} className="gap-3">
+            <SectionLabel>How it works</SectionLabel>
             <View className="flex-row items-start gap-1">
               <FlowStep icon="clock" title="Pick a time" caption="15, 25, 45…" />
               <View className="pt-3">
@@ -367,10 +390,9 @@ export function OnboardingScreen() {
               <FlowStep icon="check" title="See the total" caption="At the end" />
             </View>
           </Animated.View>
-          <Animated.View entering={enter(240)} className="gap-2">
-            <Text variant="micro" uppercase color={t.textSecondary}>
-              Guardrails
-            </Text>
+          <Divider />
+          <Animated.View entering={enter(240)} className="gap-3">
+            <SectionLabel>Guardrails</SectionLabel>
             <View className="flex-row gap-2">
               <GuardCard icon="shield" title="Capped" caption="A firm max per level" />
               <GuardCard icon="heart" title="Adapts" caption="Learns from your ratings" />
@@ -379,7 +401,7 @@ export function OnboardingScreen() {
           </Animated.View>
         </View>
 
-        <View style={{ width }} className="flex-1 gap-4 px-6 pb-6 pt-8">
+        <View style={{ width }} className="flex-1 gap-3 px-6 pb-8 pt-10">
           <Animated.View entering={enter(0)}>
             <Brand />
           </Animated.View>
@@ -388,6 +410,10 @@ export function OnboardingScreen() {
             <Text variant="meta" color={t.textSecondary}>
               Choose how Awhile feels. Change it any time in Settings.
             </Text>
+          </Animated.View>
+          <Divider />
+          <Animated.View entering={enter(100)}>
+            <SectionLabel>Appearance</SectionLabel>
           </Animated.View>
           <View className="gap-3">
             {THEME_ROWS.map((row, rowIndex) => (
@@ -410,7 +436,7 @@ export function OnboardingScreen() {
                           borderColor: selected ? t.accent : t.border,
                           borderWidth: 1,
                         }}
-                        className="min-h-28 items-center justify-center gap-2 rounded-2xl px-3 py-3">
+                        className="min-h-28 items-center justify-center gap-3 rounded-2xl px-4 py-4">
                         {selected ? (
                           <View className="absolute right-2 top-2">
                             <Icon name="check" size={16} color={t.accent} />
@@ -436,8 +462,8 @@ export function OnboardingScreen() {
           </View>
           <Animated.View
             entering={enter(380)}
-            className="mt-auto flex-row items-center gap-2 rounded-2xl p-3"
-            style={{ backgroundColor: t.surfaceSubtle }}>
+            className="mt-auto flex-row items-center gap-3 rounded-2xl p-4"
+            style={{ backgroundColor: t.surfaceSubtle, borderColor: t.border, borderWidth: 1 }}>
             <Icon name="lock" size={18} color={t.accent} />
             <Text variant="meta" color={t.textSecondary} numberOfLines={2}>
               No account. No analytics. Just your timer.
