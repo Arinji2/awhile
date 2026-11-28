@@ -1,18 +1,32 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
+  Extrapolation,
   FadeInDown,
   cancelAnimation,
+  interpolate,
+  useAnimatedProps,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
   withRepeat,
+  withSequence,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  Line,
+  LinearGradient,
+  Path,
+  RadialGradient,
+  Stop,
+  Text as SvgText,
+} from 'react-native-svg';
 
 import type { ThemeChoice } from '@/core/types';
 import { ensurePermission } from '@/services/notifications';
@@ -27,6 +41,9 @@ import { Icon } from '@/ui/Icon';
 import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 type IconName = ComponentProps<typeof Icon>['name'];
 
@@ -75,28 +92,27 @@ function SectionLabel({ children }: { children: string }) {
   );
 }
 
-type ChipKind = 'apricot' | 'surface' | 'outline';
-
-function FloatingChip({
+function HeroBadge({
   label,
-  top,
-  left,
+  icon,
+  position,
   delay,
-  height = 26,
-  kind,
-  font,
-  fontSize,
+  background,
+  color,
+  iconColor,
+  outline = false,
+  fontSize = 11,
 }: {
   label: string;
-  top: number;
-  left: number;
+  icon: IconName;
+  position: { top?: number; bottom?: number; left?: number; right?: number };
   delay: number;
-  height?: number;
-  kind: ChipKind;
-  font: 'mono' | 'sans';
-  fontSize: number;
+  background: string;
+  color: string;
+  iconColor?: string;
+  outline?: boolean;
+  fontSize?: number;
 }) {
-  const { t } = useTheme();
   const reduced = useReducedMotionPref();
   const float = useSharedValue(0);
 
@@ -108,21 +124,12 @@ function FloatingChip({
     }
     float.value = withDelay(
       delay,
-      withRepeat(withTiming(5, { duration: 3000, easing: Easing.inOut(Easing.sin) }), -1, true)
+      withRepeat(withTiming(5, { duration: 3200, easing: Easing.inOut(Easing.sin) }), -1, true)
     );
     return () => cancelAnimation(float);
   }, [reduced, float, delay]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: -float.value }] }));
-
-  const background =
-    kind === 'apricot'
-      ? t.secondaryContainer
-      : kind === 'surface'
-        ? t.surfaceVariant
-        : t.surfaceLowest;
-  const color =
-    kind === 'apricot' ? t.onSecondaryContainer : kind === 'surface' ? t.accent : t.text;
 
   return (
     <Animated.View
@@ -130,27 +137,24 @@ function FloatingChip({
         style,
         {
           position: 'absolute',
-          top,
-          left,
-          height,
-          borderRadius: height / 2,
+          ...position,
+          height: 26,
+          borderRadius: 13,
           backgroundColor: background,
-          borderWidth: kind === 'outline' ? 1 : 0,
-          borderColor: t.outlineVariant,
+          borderWidth: outline ? 1 : 0,
+          borderColor: withAlpha('#BFC9C3', 0.55),
           paddingHorizontal: 10,
+          flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'center',
+          gap: 4,
         },
       ]}>
+      <Icon name={icon} size={13} color={iconColor ?? color} />
       <Text
-        variant="micro"
+        variant="label"
         color={color}
         numberOfLines={1}
-        style={{
-          fontFamily: font === 'mono' ? 'SplineSansMono-600' : 'InstrumentSans-600',
-          fontSize,
-          letterSpacing: 0,
-        }}>
+        style={{ fontSize, letterSpacing: 0, fontWeight: '600' }}>
         {label}
       </Text>
     </Animated.View>
@@ -163,21 +167,29 @@ function IntroHero() {
   const orbit = useSharedValue(0);
   const reverse = useSharedValue(360);
   const breathe = useSharedValue(1);
+  const spark = useSharedValue(1);
 
   useEffect(() => {
     if (reduced) {
       cancelAnimation(orbit);
       cancelAnimation(reverse);
       cancelAnimation(breathe);
+      cancelAnimation(spark);
       orbit.value = 0;
       reverse.value = 0;
       breathe.value = 1;
+      spark.value = 1;
       return;
     }
-    orbit.value = withRepeat(withTiming(360, { duration: 14_000, easing: Easing.linear }), -1);
-    reverse.value = withRepeat(withTiming(0, { duration: 20_000, easing: Easing.linear }), -1);
+    orbit.value = withRepeat(withTiming(360, { duration: 16_000, easing: Easing.linear }), -1);
+    reverse.value = withRepeat(withTiming(0, { duration: 22_000, easing: Easing.linear }), -1);
     breathe.value = withRepeat(
-      withTiming(1.05, { duration: 3400, easing: Easing.inOut(Easing.sin) }),
+      withTiming(1.045, { duration: 3600, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true
+    );
+    spark.value = withRepeat(
+      withTiming(1.3, { duration: 2400, easing: Easing.inOut(Easing.sin) }),
       -1,
       true
     );
@@ -185,52 +197,65 @@ function IntroHero() {
       cancelAnimation(orbit);
       cancelAnimation(reverse);
       cancelAnimation(breathe);
+      cancelAnimation(spark);
     };
-  }, [reduced, orbit, reverse, breathe]);
+  }, [reduced, orbit, reverse, breathe, spark]);
 
   const orbitStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${orbit.value}deg` }] }));
   const reverseStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${reverse.value}deg` }] }));
   const coreStyle = useAnimatedStyle(() => ({ transform: [{ scale: breathe.value }] }));
+  const sparkProps = useAnimatedProps(() => ({
+    r: 3.4 * spark.value,
+    opacity: 0.9 + (spark.value - 1) * 0.33,
+  }));
 
   return (
     <View
-      className="w-full items-center justify-center rounded-3xl border px-4 py-5"
-      style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant, overflow: 'hidden' }}>
-      <View style={{ width: 260, height: 148, alignItems: 'center', justifyContent: 'center' }}>
+      className="w-full items-center justify-center rounded-xl border px-3 py-4"
+      style={{
+        backgroundColor: t.surfaceLow,
+        borderColor: withAlpha('#BFC9C3', 0.55),
+        overflow: 'hidden',
+      }}>
+      <View style={{ width: 300, height: 148, alignItems: 'center', justifyContent: 'center' }}>
         <Svg
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
-          viewBox="0 0 260 148"
+          viewBox="0 0 300 148"
           preserveAspectRatio="none">
           <Defs>
-            <RadialGradient id="hero-apricot-glow">
-              <Stop offset="0" stopColor={t.secondaryContainer} stopOpacity={0.22} />
+            <RadialGradient id="intro-aura-apricot">
+              <Stop
+                offset="0"
+                stopColor={t.secondaryContainer}
+                stopOpacity={t.isDark ? 0.18 : 0.24}
+              />
               <Stop offset="1" stopColor={t.secondaryContainer} stopOpacity={0} />
             </RadialGradient>
-            <RadialGradient id="hero-pine-glow">
-              <Stop offset="0" stopColor={t.brandPine} stopOpacity={0.22} />
+            <RadialGradient id="intro-aura-pine">
+              <Stop offset="0" stopColor={t.brandPine} stopOpacity={t.isDark ? 0.14 : 0.16} />
               <Stop offset="1" stopColor={t.brandPine} stopOpacity={0} />
             </RadialGradient>
           </Defs>
-          <Circle cx={228} cy={32} r={72} fill="url(#hero-apricot-glow)" />
-          <Circle cx={32} cy={116} r={72} fill="url(#hero-pine-glow)" />
+          <Circle cx={250} cy={10} r={96} fill="url(#intro-aura-apricot)" />
+          <Circle cx={20} cy={140} r={96} fill="url(#intro-aura-pine)" />
         </Svg>
 
         <Animated.View
           pointerEvents="none"
-          style={[orbitStyle, { position: 'absolute', left: 60, top: 4, width: 140, height: 140 }]}>
-          <Svg width={140} height={140} viewBox="0 0 140 140" fill="none">
+          style={[orbitStyle, { position: 'absolute', left: 0, top: 0, width: 300, height: 148 }]}>
+          <Svg width={300} height={148} viewBox="0 0 300 148" fill="none">
             <Circle
-              cx={70}
-              cy={70}
-              r={60}
+              cx={150}
+              cy={74}
+              r={61}
               stroke={t.outlineVariant}
-              strokeWidth={1.5}
-              strokeDasharray="5 6"
+              strokeWidth={1.4}
+              strokeDasharray="4 6"
               fill="none"
             />
-            <Circle cx={112} cy={27} r={5.5} fill={t.brandApricot} />
-            <Circle cx={28} cy={113} r={4} fill="#90D4B9" />
+            <Circle cx={193} cy={31} r={5} fill={t.brandApricot} />
+            <Circle cx={107} cy={117} r={3.8} fill={t.accent} />
           </Svg>
         </Animated.View>
 
@@ -238,16 +263,16 @@ function IntroHero() {
           pointerEvents="none"
           style={[
             reverseStyle,
-            { position: 'absolute', left: 78, top: 22, width: 104, height: 104 },
+            { position: 'absolute', left: 0, top: 0, width: 300, height: 148 },
           ]}>
-          <Svg width={104} height={104} viewBox="0 0 104 104" fill="none">
+          <Svg width={300} height={148} viewBox="0 0 300 148" fill="none">
             <Circle
-              cx={52}
-              cy={52}
-              r={46}
-              stroke={t.surfaceVariant}
-              strokeWidth={1.5}
-              strokeDasharray="10 8"
+              cx={150}
+              cy={74}
+              r={47}
+              stroke={withAlpha('#BFC9C3', 0.55)}
+              strokeWidth={1.3}
+              strokeDasharray="9 7"
               fill="none"
             />
           </Svg>
@@ -255,168 +280,416 @@ function IntroHero() {
 
         <Animated.View
           pointerEvents="none"
-          style={[coreStyle, { position: 'absolute', left: 94, top: 38, width: 72, height: 72 }]}>
-          <Svg width={72} height={72} viewBox="0 0 72 72" fill="none">
+          style={[coreStyle, { position: 'absolute', left: 0, top: 0, width: 300, height: 148 }]}>
+          <Svg width={300} height={148} viewBox="0 0 300 148" fill="none">
             <Circle
-              cx={36}
-              cy={36}
-              r={35}
+              cx={150}
+              cy={74}
+              r={36}
               fill={t.surfaceLowest}
-              stroke={t.surfaceVariant}
+              stroke={withAlpha('#BFC9C3', 0.55)}
               strokeWidth={1.5}
             />
             <Path
-              d="M64 36A28 28 0 1 1 49 11.2"
+              d="M178 74A28 28 0 1 1 163 49.2"
               stroke={t.accent}
-              strokeWidth={t.isDark ? 4 : 5}
+              strokeWidth={4.5}
               strokeLinecap="round"
               fill="none"
             />
-            <Circle cx={57} cy={16} r={3.5} fill={t.brandApricot} />
+            <AnimatedCircle cx={171} cy={54} fill={t.brandApricot} animatedProps={sparkProps} />
           </Svg>
-          <View
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: 0,
-              bottom: 0,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            <Text
-              variant="mono"
-              style={{ fontFamily: 'SplineSansMono-600', fontSize: 13, letterSpacing: 0 }}>
-              25:00
-            </Text>
-          </View>
         </Animated.View>
 
-        <FloatingChip
-          label="+5s?"
-          top={24}
-          left={14}
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Svg width={300} height={148} viewBox="0 0 300 148" fill="none">
+            <SvgText
+              x={150}
+              y={79}
+              textAnchor="middle"
+              fill={t.text}
+              fontFamily="Spline Sans Mono"
+              fontSize={13.5}
+              fontWeight="600">
+              25:00
+            </SvgText>
+          </Svg>
+        </View>
+
+        <HeroBadge
+          label="Silent flow"
+          icon="activity"
+          position={{ top: 14, left: 6 }}
           delay={0}
-          height={26}
-          kind="apricot"
-          font="mono"
-          fontSize={11}
+          background={t.secondaryContainer}
+          color={t.onSecondaryContainer}
         />
-        <FloatingChip
-          label="No buzz"
-          top={92}
-          left={188}
-          delay={800}
-          height={26}
-          kind="surface"
-          font="sans"
-          fontSize={11}
+        <HeroBadge
+          label="No mid-alarm"
+          icon="bell-off"
+          position={{ bottom: 16, right: 4 }}
+          delay={900}
+          background={t.surfaceVariant}
+          color={t.accent}
         />
-        <FloatingChip
-          label="Local"
-          top={96}
-          left={20}
-          delay={1400}
-          height={24}
-          kind="outline"
-          font="sans"
-          fontSize={10}
+        <HeroBadge
+          label="100% local"
+          icon="lock"
+          position={{ bottom: 16, left: 10 }}
+          delay={1700}
+          background={t.surfaceLowest}
+          color={t.text}
+          iconColor={t.accent}
+          outline
+          fontSize={10.5}
         />
       </View>
     </View>
   );
 }
 
-function BlockStep({
-  icon,
-  value,
-  caption,
-  tone,
-}: {
-  icon: IconName;
-  value: string;
-  caption: string;
-  tone: 'neutral' | 'surprise' | 'reveal';
-}) {
+function FocusWaveCard() {
   const { t } = useTheme();
-  const dark = t.isDark;
-  const background = dark
-    ? t.surfaceLowest
-    : tone === 'surprise'
-      ? t.secondaryContainer
-      : tone === 'reveal'
-        ? t.surfaceVariant
-        : t.surfaceLow;
-  const borderColor = dark
-    ? tone === 'neutral'
-      ? withAlpha(t.outlineVariant, 0.4)
-      : tone === 'surprise'
-        ? withAlpha(t.accentSecondary, 0.3)
-        : withAlpha(t.accent, 0.3)
-    : t.outlineVariant;
-  const color =
-    tone === 'surprise' ? (dark ? t.accentSecondary : t.onSecondaryContainer) : t.accent;
+  const reduced = useReducedMotionPref();
+  const dash = useSharedValue(reduced ? 0 : 380);
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced) {
+      cancelAnimation(dash);
+      cancelAnimation(progress);
+      dash.value = 0;
+      progress.value = 0;
+      return;
+    }
+    dash.value = withTiming(0, { duration: 1800, easing: Easing.out(Easing.cubic) });
+    progress.value = withRepeat(withTiming(1, { duration: 5500, easing: Easing.linear }), -1);
+    return () => {
+      cancelAnimation(dash);
+      cancelAnimation(progress);
+    };
+  }, [reduced, dash, progress]);
+
+  const waveProps = useAnimatedProps(() => ({ strokeDashoffset: dash.value }));
+  const travellerProps = useAnimatedProps(() => ({
+    cx: interpolate(progress.value, [0, 0.45, 0.78, 1], [10, 130, 232, 290], Extrapolation.CLAMP),
+    cy: interpolate(progress.value, [0, 0.45, 0.78, 1], [52, 22, 16, 44], Extrapolation.CLAMP),
+  }));
+
   return (
     <View
-      className="flex-1 items-center gap-1 rounded-2xl p-2"
-      style={{ backgroundColor: background, borderColor, borderWidth: 1 }}>
-      <Icon name={icon} size={18} color={color} />
-      <Text variant="mono" color={dark ? color : t.text}>
-        {value}
-      </Text>
-      <Text variant="micro" color={t.textSecondary}>
-        {caption}
+      className="gap-2.5 rounded-xl border p-3.5"
+      style={{ backgroundColor: t.surface, borderColor: withAlpha('#BFC9C3', 0.55) }}>
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center gap-1.5">
+          <Icon name="activity" size={16} color={t.accent} />
+          <Text variant="micro" color={t.accent}>
+            The science of flow
+          </Text>
+        </View>
+        <Text variant="meta" color={t.textSecondary}>
+          Paced to attention
+        </Text>
+      </View>
+
+      <View
+        className="rounded-xl px-2.5 pb-1.5 pt-2.5"
+        style={{
+          backgroundColor: t.surfaceLow,
+          borderColor: withAlpha('#BFC9C3', 0.55),
+          borderWidth: 1,
+        }}>
+        <Svg viewBox="0 0 300 74" style={{ width: '100%', height: 74 }} fill="none">
+          <Defs>
+            <LinearGradient id="flowArea" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#246A54" stopOpacity={0.24} />
+              <Stop offset="1" stopColor="#246A54" stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Line
+            x1={8}
+            y1={54}
+            x2={292}
+            y2={54}
+            stroke={withAlpha('#BFC9C3', 0.55)}
+            strokeWidth={1}
+            strokeDasharray="3 4"
+          />
+          <Line
+            x1={150}
+            y1={8}
+            x2={150}
+            y2={56}
+            stroke={withAlpha('#BFC9C3', 0.55)}
+            strokeWidth={1}
+            strokeDasharray="2 4"
+          />
+          <Path
+            d="M 10 52 C 55 50, 75 26, 130 22 C 175 18, 200 32, 232 16 C 258 4, 276 28, 290 44 L 290 54 L 10 54 Z"
+            fill="url(#flowArea)"
+          />
+          <AnimatedPath
+            d="M 10 52 C 55 50, 75 26, 130 22 C 175 18, 200 32, 232 16 C 258 4, 276 28, 290 44"
+            stroke={t.accent}
+            strokeWidth={2.6}
+            strokeLinecap="round"
+            strokeDasharray={380}
+            fill="none"
+            animatedProps={waveProps}
+          />
+          <Circle cx={10} cy={52} r={3.5} fill={t.surface} stroke={t.accent} strokeWidth={2} />
+          <Circle cx={148} cy={21} r={4} fill={t.surface} stroke={t.accent} strokeWidth={2} />
+          <Circle
+            cx={244}
+            cy={12}
+            r={4.5}
+            fill={t.surface}
+            stroke={t.brandApricot}
+            strokeWidth={2.2}
+          />
+          <Circle cx={290} cy={44} r={3.5} fill={t.accent} />
+          <AnimatedCircle r={4.5} fill={t.brandApricot} animatedProps={travellerProps} />
+          <SvgText
+            x={10}
+            y={69}
+            textAnchor="start"
+            fill={t.textSecondary}
+            fontSize={9.5}
+            fontWeight="600">
+            Settle in
+          </SvgText>
+          <SvgText
+            x={148}
+            y={69}
+            textAnchor="middle"
+            fill={t.accent}
+            fontSize={9.5}
+            fontWeight="600">
+            Deep flow
+          </SvgText>
+          <SvgText
+            x={244}
+            y={69}
+            textAnchor="middle"
+            fill={t.accentSecondary}
+            fontSize={9.5}
+            fontWeight="600">
+            Momentum peak
+          </SvgText>
+        </Svg>
+      </View>
+
+      <Text variant="meta" color={t.textSecondary}>
+        Starting easy lowers procrastination; gently carrying momentum past your comfort zone builds
+        real endurance.
       </Text>
     </View>
   );
 }
 
-function GuardRail({
+const OUTCOME_LABELS = ['Sometimes +0m', 'Quiet stretch', 'Deep push', 'Revealed at end'];
+
+function OutcomeCard() {
+  const { t } = useTheme();
+  const reduced = useReducedMotionPref();
+  const [active, setActive] = useState(0);
+  const rotation = useSharedValue(0);
+  const scale = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduced) return undefined;
+    const interval = setInterval(() => setActive((index) => (index + 1) % 4), 1700);
+    return () => clearInterval(interval);
+  }, [reduced]);
+
+  useEffect(() => {
+    if (reduced) {
+      cancelAnimation(rotation);
+      cancelAnimation(scale);
+      rotation.value = 0;
+      scale.value = 1;
+      return;
+    }
+    rotation.value = withRepeat(
+      withSequence(
+        withTiming(18, { duration: 420 }),
+        withTiming(-10, { duration: 294 }),
+        withTiming(0, { duration: 336 }),
+        withTiming(0, { duration: 2100 })
+      ),
+      -1
+    );
+    scale.value = withRepeat(
+      withSequence(
+        withTiming(1.12, { duration: 420 }),
+        withTiming(1.05, { duration: 294 }),
+        withTiming(1, { duration: 336 }),
+        withTiming(1, { duration: 2100 })
+      ),
+      -1
+    );
+    return () => {
+      cancelAnimation(rotation);
+      cancelAnimation(scale);
+    };
+  }, [reduced, rotation, scale]);
+
+  const diceStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${rotation.value}deg` }, { scale: scale.value }],
+  }));
+
+  const tiles = [
+    { value: '+0m', caption: 'On time', color: t.text },
+    { value: '+?m', caption: 'Light', color: t.accent },
+    { value: '+?m', caption: 'Stretch', color: t.accentSecondary },
+    { value: '', caption: 'Reveal', color: t.textSecondary },
+  ];
+
+  return (
+    <View
+      className="gap-2.5 rounded-xl border p-3.5"
+      style={{ backgroundColor: t.surface, borderColor: withAlpha('#BFC9C3', 0.55) }}>
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center gap-1.5">
+          <Animated.View style={diceStyle}>
+            <Icon name="activity" size={16} color={t.accentSecondary} />
+          </Animated.View>
+          <Text variant="micro" color={t.accentSecondary}>
+            Unpredictable by design
+          </Text>
+        </View>
+        <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: t.accentSoft }}>
+          <Text variant="mono" color={t.accentSecondary}>
+            {OUTCOME_LABELS[active]}
+          </Text>
+        </View>
+      </View>
+
+      <View className="flex-row gap-1.5">
+        {tiles.map((tile, index) => {
+          const highlighted = active === index;
+          return (
+            <View
+              key={tile.caption}
+              className="h-[54px] flex-1 items-center justify-end gap-1 rounded-xl border p-2"
+              style={{
+                backgroundColor: highlighted ? t.surfaceVariant : t.surfaceLow,
+                borderColor: highlighted
+                  ? index === 2
+                    ? t.accentSecondary
+                    : t.accent
+                  : withAlpha('#BFC9C3', 0.55),
+                opacity: highlighted ? 1 : 0.78,
+                transform: [{ translateY: highlighted ? -3 : 0 }],
+              }}>
+              {index === 3 ? (
+                <Icon name="check-circle" size={14} color={tile.color} />
+              ) : (
+                <Text variant="mono" color={tile.color}>
+                  {tile.value}
+                </Text>
+              )}
+              <Text variant="micro" color={t.textSecondary} numberOfLines={1}>
+                {tile.caption}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+
+      <Text variant="meta" color={t.textSecondary}>
+        Every block rolls fresh—sometimes nothing is added at all. Because you never know when it
+        ends, you stop clock-watching.
+      </Text>
+    </View>
+  );
+}
+
+function EqualizerBars() {
+  const { t } = useTheme();
+  const reduced = useReducedMotionPref();
+  const first = useSharedValue(0);
+  const second = useSharedValue(0);
+  const third = useSharedValue(0);
+  const fourth = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced) return undefined;
+    const loop = (value: SharedValue<number>, delay: number) => {
+      value.value = withDelay(
+        delay,
+        withRepeat(withTiming(1, { duration: 2200, easing: Easing.inOut(Easing.sin) }), -1, true)
+      );
+    };
+    loop(first, 0);
+    loop(second, 250);
+    loop(third, 500);
+    loop(fourth, 750);
+    return () => {
+      cancelAnimation(first);
+      cancelAnimation(second);
+      cancelAnimation(third);
+      cancelAnimation(fourth);
+    };
+  }, [reduced, first, second, third, fourth]);
+
+  const firstStyle = useAnimatedStyle(() => ({
+    height: interpolate(first.value, [0, 1], [7, 13]),
+  }));
+  const secondStyle = useAnimatedStyle(() => ({
+    height: interpolate(second.value, [0, 1], [14, 6]),
+  }));
+  const thirdStyle = useAnimatedStyle(() => ({
+    height: interpolate(third.value, [0, 1], [9, 15]),
+  }));
+  const fourthStyle = useAnimatedStyle(() => ({
+    height: interpolate(fourth.value, [0, 1], [5, 11]),
+  }));
+
+  const colors = [t.accentSecondary, t.accent, t.accentSecondary, t.outlineVariant];
+  return (
+    <View className="h-[15px] flex-row items-end gap-1">
+      {[firstStyle, secondStyle, thirdStyle, fourthStyle].map((style, index) => (
+        <Animated.View
+          key={index}
+          style={[
+            style,
+            { width: 8, borderRadius: 4, backgroundColor: colors[index] ?? t.outlineVariant },
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
+function GuardRailCard({
   icon,
   label,
   caption,
-  bars,
-  warm = false,
-  vertical = false,
+  color,
+  children,
 }: {
   icon: IconName;
   label: string;
   caption: string;
-  bars: readonly number[];
-  warm?: boolean;
-  vertical?: boolean;
+  color: string;
+  children: ReactNode;
 }) {
   const { t } = useTheme();
-  const colors = warm
-    ? [t.accentSecondary, t.accent, t.accentSecondary, t.surfaceHighest]
-    : [t.accent, t.accent, t.outlineVariant];
   return (
     <View
-      className="flex-1 gap-2 rounded-3xl border p-3"
-      style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
+      className="flex-1 gap-1.5 rounded-xl border p-3"
+      style={{ backgroundColor: t.surfaceLow, borderColor: withAlpha('#BFC9C3', 0.55) }}>
       <View className="flex-row items-center justify-between">
-        <Icon name={icon} size={18} color={warm ? t.accentSecondary : t.accent} />
-        <Text variant="micro" color={warm ? t.accentSecondary : t.accent}>
+        <Icon name={icon} size={17} color={color} />
+        <Text variant="label" color={color}>
           {label}
         </Text>
       </View>
-      <Text variant="meta" color={t.text}>
+      <Text variant="label" color={t.text}>
         {caption}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 10 }}>
-        {bars.map((height, index) => (
-          <View
-            key={index}
-            style={{
-              width: vertical ? 8 : undefined,
-              flex: vertical ? undefined : 1,
-              height,
-              borderRadius: vertical ? 4 : 3,
-              backgroundColor: colors[index] ?? t.outlineVariant,
-            }}
-          />
-        ))}
-      </View>
+      {children}
     </View>
   );
 }
@@ -530,79 +803,76 @@ export function OnboardingScreen() {
             contentContainerStyle={{
               flexGrow: 1,
               paddingHorizontal: 24,
-              paddingTop: 32,
+              paddingTop: 28,
               paddingBottom: 24,
             }}>
-            <View className="gap-5">
-              <Animated.View entering={enter(0)} className="flex-row items-center justify-between">
-                <View className="flex-row items-center gap-2">
-                  <BrandMark />
+            <View className="gap-4">
+              <Animated.View entering={enter(40)} className="flex-row items-center justify-between">
+                <View className="flex-row items-center gap-2.5">
+                  <BrandMark size={26} />
                   <Text variant="heading">awhile</Text>
                 </View>
                 <View
-                  className="h-7 flex-row items-center gap-1 rounded-full px-3"
-                  style={{
-                    backgroundColor: t.isDark ? t.accentSoft : 'rgba(253, 132, 74, 0.25)',
-                  }}>
-                  <Icon
-                    name="star"
-                    size={14}
-                    color={t.isDark ? t.accentSecondary : t.onSecondaryContainer}
-                  />
-                  <Text
-                    variant="micro"
-                    color={t.isDark ? t.accentSecondary : t.onSecondaryContainer}>
+                  className="h-7 flex-row items-center gap-1.5 rounded-full px-3"
+                  style={{ backgroundColor: t.accentSoft }}>
+                  <Icon name="activity" size={14} color={t.accentSecondary} />
+                  <Text variant="micro" color={t.accentSecondary}>
                     Focus timer
                   </Text>
                 </View>
               </Animated.View>
 
-              <Animated.View entering={enter(60)}>
+              <Animated.View entering={enter(110)}>
                 <IntroHero />
               </Animated.View>
 
-              <Animated.View entering={enter(120)} className="gap-2">
-                <Text variant="title">Focus now. A little longer later.</Text>
-                <Text variant="meta" color={t.textSecondary}>
-                  A calm timer that quietly stretches your streak—revealed only at the end.
+              <Animated.View entering={enter(180)} className="gap-1">
+                <Text variant="title">Focus now. Stay a little longer.</Text>
+                <Text
+                  variant="body"
+                  color={t.textSecondary}
+                  style={{ fontSize: 13.5, lineHeight: 19 }}>
+                  Designed around human psychology—Awhile protects your focus when it deepens, with
+                  no jarring alarms along the way.
                 </Text>
               </Animated.View>
 
-              <Animated.View entering={enter(180)}>
-                <View
-                  className="gap-3 rounded-3xl border p-4"
-                  style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
-                  <View className="flex-row items-center justify-between">
-                    <Text variant="micro" uppercase color={t.accent}>
-                      How a block works
-                    </Text>
-                    <Text variant="micro" color={t.accentSecondary}>
-                      1 cue at true end
-                    </Text>
-                  </View>
-                  <View className="flex-row gap-2">
-                    <BlockStep icon="clock" value="25:00" caption="You pick" tone="neutral" />
-                    <BlockStep icon="shuffle" value="+? min" caption="Hidden" tone="surprise" />
-                    <BlockStep icon="star" value="29:00" caption="Revealed" tone="reveal" />
-                  </View>
-                </View>
+              <Animated.View entering={enter(250)}>
+                <FocusWaveCard />
               </Animated.View>
 
-              <Animated.View entering={enter(240)} className="flex-row gap-2">
-                <GuardRail
+              <Animated.View entering={enter(320)}>
+                <OutcomeCard />
+              </Animated.View>
+
+              <Animated.View entering={enter(320)} className="flex-row gap-2.5">
+                <GuardRailCard
                   icon="shield"
                   label="Capped"
-                  caption="Firm max & hard stop"
-                  bars={[6, 6, 6]}
-                />
-                <GuardRail
-                  icon="bar-chart-2"
-                  label="Adapts"
-                  caption="Learns your rhythm"
-                  bars={[6, 10, 8, 4]}
-                  warm
-                  vertical
-                />
+                  caption="Hard stops & max"
+                  color={t.accent}>
+                  <View className="flex-row gap-1 pt-0.5">
+                    <View
+                      className="h-1.5 flex-1 rounded-full"
+                      style={{ backgroundColor: t.accent }}
+                    />
+                    <View
+                      className="h-1.5 flex-1 rounded-full"
+                      style={{ backgroundColor: t.accent }}
+                    />
+                    <View
+                      className="h-1.5 flex-1 rounded-full"
+                      style={{ backgroundColor: t.outlineVariant }}
+                    />
+                  </View>
+                </GuardRailCard>
+                <GuardRailCard
+                  icon="heart"
+                  label="Burnout guard"
+                  caption="Adapts & eases off"
+                  color={t.accentSecondary}>
+                  <EqualizerBars />
+                </GuardRailCard>
               </Animated.View>
             </View>
           </ScrollView>
@@ -737,7 +1007,7 @@ export function OnboardingScreen() {
           ))}
         </View>
         {page === 0 ? (
-          <Button label="Continue" onPress={() => goTo(1)} />
+          <Button label="Continue" icon="arrow-right" onPress={() => goTo(1)} />
         ) : (
           <Button
             label="Start my first block"

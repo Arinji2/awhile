@@ -13,7 +13,8 @@ interface ButtonProps {
   variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
-  icon?: 'check' | 'chevron-left' | 'chevron-right' | 'x' | 'play' | 'pause' | 'share';
+  icon?:
+    'check' | 'chevron-left' | 'chevron-right' | 'arrow-right' | 'x' | 'play' | 'pause' | 'share';
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }
