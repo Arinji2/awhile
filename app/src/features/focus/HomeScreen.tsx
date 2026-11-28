@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { Share, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -16,6 +17,7 @@ import { formatClock, formatDuration } from '@/core/format';
 import { dailySummaries } from '@/core/stats';
 import { dayKey } from '@/core/time';
 import { startBlock } from '@/controller/focusController';
+import { createAndStartSharedRoom, joinSharedRoom } from '@/shared/controller';
 import { tap } from '@/services/haptics';
 import { useBlocks, useBreaks, usePrefs, useProfile, useSessions } from '@/store/selectors';
 import { useSheet } from '@/store/sheetStore';
@@ -52,6 +54,10 @@ export function HomeScreen() {
   const keyboard = useKeyboardHeight();
   const { open } = useSheet();
   const [now, setNow] = useState(() => Date.now());
+  const [joinValue, setJoinValue] = useState('');
+  const [sharedUrl, setSharedUrl] = useState<string | null>(null);
+  const [sharedError, setSharedError] = useState<string | null>(null);
+  const [sharedBusy, setSharedBusy] = useState(false);
   const pulse = useSharedValue(0);
   const sweep = useSharedValue(0);
   const surpriseProgress = useSharedValue(prefs.extensionEnabled ? 1 : 0);
@@ -136,6 +142,35 @@ export function HomeScreen() {
 
   const start = () => {
     void startBlock({ durationMin: duration, label: draftLabel, continueSession: false });
+  };
+
+  const startShared = async () => {
+    setSharedBusy(true);
+    setSharedError(null);
+    try {
+      const url = await createAndStartSharedRoom({ durationMin: duration, label: draftLabel });
+      setSharedUrl(url);
+      await Share.share({ message: url, url });
+    } catch (error) {
+      setSharedError(error instanceof Error ? error.message : 'Could not create a shared timer.');
+    } finally {
+      setSharedBusy(false);
+    }
+  };
+
+  const join = async () => {
+    setSharedBusy(true);
+    setSharedError(null);
+    try {
+      const room = await joinSharedRoom(joinValue, draftLabel || 'Shared focus');
+      if (room.status === 'waiting')
+        setSharedError('Joined. The host has not started the timer yet.');
+      setJoinValue('');
+    } catch (error) {
+      setSharedError(error instanceof Error ? error.message : 'Could not join that timer.');
+    } finally {
+      setSharedBusy(false);
+    }
   };
 
   const openCustomDuration = () => {
@@ -296,6 +331,62 @@ export function HomeScreen() {
                 />
               </Animated.View>
             </PressableScale>
+
+            <View
+              className="gap-3 rounded-2xl p-4"
+              style={{
+                backgroundColor: t.surfaceLowest,
+                borderColor: t.outlineVariant,
+                borderWidth: 1,
+              }}>
+              <Text variant="label">Focus together</Text>
+              <Text variant="meta">Start one timer for everyone, or join with a link.</Text>
+              <Button
+                label="Start shared timer"
+                icon="share"
+                loading={sharedBusy}
+                onPress={startShared}
+              />
+              <View className="flex-row items-center gap-2">
+                <TextInput
+                  value={joinValue}
+                  onChangeText={setJoinValue}
+                  placeholder="Paste invite URL"
+                  placeholderTextColor={t.textSecondary}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={{
+                    flex: 1,
+                    backgroundColor: t.surfaceVariant,
+                    borderColor: t.outlineVariant,
+                    color: t.text,
+                    borderWidth: 1,
+                  }}
+                  className="h-12 rounded-2xl px-3"
+                />
+                <Button
+                  label="Join"
+                  variant="secondary"
+                  disabled={!joinValue.trim()}
+                  loading={sharedBusy}
+                  onPress={join}
+                />
+              </View>
+              {sharedUrl ? (
+                <View className="items-center gap-2 pt-2">
+                  <QRCode
+                    value={sharedUrl}
+                    size={144}
+                    color={t.text}
+                    backgroundColor={t.surfaceLowest}
+                  />
+                  <Text variant="meta" selectable>
+                    {sharedUrl}
+                  </Text>
+                </View>
+              ) : null}
+              {sharedError ? <Banner message={sharedError} tone="info" /> : null}
+            </View>
           </View>
         </ScrollView>
 
