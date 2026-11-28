@@ -42,7 +42,7 @@ export function BreakScreen() {
   const timed = active.plannedMs !== null;
   const remaining = timed ? Math.max(0, active.startedAt + (active.plannedMs ?? 0) - now) : 0;
   const elapsed = Math.max(0, now - active.startedAt);
-  const value = timed ? formatClock(Math.ceil(remaining / 1000)) : formatClock(elapsed);
+  const value = timed ? formatClock(remaining) : formatClock(elapsed);
   const label = timed ? 'Break' : 'Resting';
 
   return (

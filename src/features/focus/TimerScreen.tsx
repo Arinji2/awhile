@@ -112,7 +112,7 @@ export function TimerScreen() {
   if (block === null || snap === null) return null;
 
   const ringPhase: RingPhase = paused ? 'paused' : 'focus';
-  const text = formatClock(Math.ceil(snap.remainingMs / 1000));
+  const text = formatClock(snap.remainingMs);
   const ringSize = 248;
   const stateLabel = paused ? 'PAUSED' : 'FOCUS';
   const sublabel = paused ? 'Paused' : 'Time remaining';
