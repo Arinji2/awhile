@@ -7,6 +7,7 @@ const path = require('path');
 const zlib = require('zlib');
 
 const OUT = path.join(__dirname, '..', 'assets');
+const PUBLIC = path.join(__dirname, '..', 'public');
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -163,6 +164,10 @@ function writePng(name, buffer) {
   fs.writeFileSync(path.join(OUT, name), buffer);
 }
 
+function writePublicPng(name, buffer) {
+  fs.writeFileSync(path.join(PUBLIC, name), buffer);
+}
+
 function writeWav(name, samples, sampleRate) {
   const numSamples = samples.length;
   const dataSize = numSamples * 2;
@@ -275,6 +280,30 @@ writePng(
 writePng(
   'notification-icon.png',
   renderRing(96, { radius: 34, stroke: 10, ringColor: '#FFFFFF', opaque: false })
+);
+
+fs.mkdirSync(PUBLIC, { recursive: true });
+writePublicPng(
+  'icon-192.png',
+  renderRing(192, {
+    radius: (270 / 1024) * 192,
+    stroke: (84 / 1024) * 192,
+    ringColor: '#F8FAF6',
+    background: '#00513D',
+    dotColor: '#E8743B',
+    opaque: true,
+  })
+);
+writePublicPng(
+  'icon-512.png',
+  renderRing(512, {
+    radius: (270 / 1024) * 512,
+    stroke: (84 / 1024) * 512,
+    ringColor: '#F8FAF6',
+    background: '#00513D',
+    dotColor: '#E8743B',
+    opaque: true,
+  })
 );
 
 const chime = makeChime();

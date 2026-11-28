@@ -11,7 +11,16 @@ pnpm i
 npx expo run:android
 ```
 
-For day-to-day development you can also use `pnpm start`. Portrait phones only.
+For day-to-day development you can also use `pnpm start`. Portrait phones only on native.
+
+## Web / PWA
+
+```bash
+pnpm web                         # dev server
+npx expo export --platform web   # production bundle in dist/
+```
+
+The web app is a full-screen, installable PWA (manifest, icons, service worker). At widths of 1024 px and above it uses a laptop layout with a persistent side navigation; narrower windows keep the mobile phone layout. On web, background notifications are unavailable — completion still plays the in-app chime and haptics while the tab is open.
 
 ## Checks
 

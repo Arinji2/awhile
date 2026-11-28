@@ -9,30 +9,34 @@ export type PermissionResult = 'granted' | 'denied';
 const CHANNEL_SOUND = 'chime.wav';
 const createdChannels = new Set<string>();
 let alertSoundEnabled = true;
+const isNative = Platform.OS !== 'web';
 
-Notifications.setNotificationHandler({
-  handleNotification: async (notification) => {
-    const foreground = AppState.currentState === 'active';
-    logDev(
-      'Notification received',
-      `${String(notification.request.content.title ?? 'Awhile')}${foreground ? ' · app open' : ' · background'}`,
-      'info'
-    );
-    return {
-      shouldShowBanner: true,
-      shouldShowList: true,
-      // The in-app cue handles foreground endings; the system alert handles
-      // background/killed endings. Avoid playing both at once.
-      shouldPlaySound: alertSoundEnabled && !foreground,
-      shouldSetBadge: false,
-    };
-  },
-  handleError: (_id, error) => {
-    logDev('Notification error', String(error), 'warn');
-  },
-});
+if (isNative) {
+  Notifications.setNotificationHandler({
+    handleNotification: async (notification) => {
+      const foreground = AppState.currentState === 'active';
+      logDev(
+        'Notification received',
+        `${String(notification.request.content.title ?? 'Awhile')}${foreground ? ' · app open' : ' · background'}`,
+        'info'
+      );
+      return {
+        shouldShowBanner: true,
+        shouldShowList: true,
+        // The in-app cue handles foreground endings; the system alert handles
+        // background/killed endings. Avoid playing both at once.
+        shouldPlaySound: alertSoundEnabled && !foreground,
+        shouldSetBadge: false,
+      };
+    },
+    handleError: (_id, error) => {
+      logDev('Notification error', String(error), 'warn');
+    },
+  });
+}
 
 export async function getPermissionStatus(): Promise<PermissionResult> {
+  if (!isNative) return 'denied';
   try {
     const current = await Notifications.getPermissionsAsync();
     return current.granted ? 'granted' : 'denied';
@@ -42,6 +46,7 @@ export async function getPermissionStatus(): Promise<PermissionResult> {
 }
 
 export async function ensurePermission(): Promise<PermissionResult> {
+  if (!isNative) return 'denied';
   try {
     const current = await Notifications.getPermissionsAsync();
     if (current.granted) return 'granted';
@@ -90,6 +95,7 @@ async function cancelScheduled(): Promise<void> {
 }
 
 export async function cancelPending(): Promise<void> {
+  if (!isNative) return;
   await cancelScheduled();
   try {
     await Notifications.dismissAllNotificationsAsync();
@@ -99,6 +105,7 @@ export async function cancelPending(): Promise<void> {
 }
 
 async function scheduleAt(endAt: number, prefs: Prefs, title: string, body: string): Promise<void> {
+  if (!isNative) return;
   await cancelScheduled();
   alertSoundEnabled = prefs.sound;
   if (endAt <= Date.now() + 1000) {

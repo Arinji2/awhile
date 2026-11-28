@@ -12,6 +12,8 @@ import { SettingsScreen } from '@/features/settings/SettingsScreen';
 import { useFlow } from '@/store/selectors';
 import { useUiStore } from '@/store/uiStore';
 import { TabBar } from './TabBar';
+import { useIsDesktop } from '@/ui/useIsDesktop';
+import { DesktopShell } from './DesktopShell';
 import { useBackHandler } from './useBackHandler';
 
 export function Shell() {
@@ -19,6 +21,7 @@ export function Shell() {
   const flow = useFlow();
   const tab = useUiStore((state) => state.tab);
   const reduced = useReducedMotionPref();
+  const isDesktop = useIsDesktop();
 
   const handleBack = useCallback(() => {
     if (flow.kind !== 'idle') return true;
@@ -32,6 +35,7 @@ export function Shell() {
 
   const entering = reduced ? undefined : FadeIn.duration(DUR.base);
 
+  if (isDesktop) return <DesktopShell />;
   if (flow.kind !== 'idle') return <FocusFlow />;
 
   return (

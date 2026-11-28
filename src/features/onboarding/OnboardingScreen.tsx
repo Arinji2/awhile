@@ -43,6 +43,7 @@ import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { ToggleRow } from '@/ui/ToggleRow';
+import { useIsDesktop } from '@/ui/useIsDesktop';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -872,6 +873,8 @@ export function OnboardingScreen() {
   const reduced = useReducedMotionPref();
   const prefs = usePrefs();
   const { width } = useWindowDimensions();
+  const isDesktop = useIsDesktop();
+  const pageWidth = isDesktop ? 520 : width;
   const scrollRef = useRef<ScrollView>(null);
   const [page, setPage] = useState(0);
   const [finishing, setFinishing] = useState(false);
@@ -915,8 +918,9 @@ export function OnboardingScreen() {
         showsHorizontalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
+        style={isDesktop ? { maxWidth: pageWidth, alignSelf: 'center', width: '100%' } : undefined}
         className="flex-1">
-        <View style={{ width }} className="flex-1">
+        <View style={{ width: pageWidth }} className="flex-1">
           <ScrollView
             bounces={false}
             showsVerticalScrollIndicator={false}
@@ -1026,7 +1030,7 @@ export function OnboardingScreen() {
           </ScrollView>
         </View>
 
-        <View style={{ width }} className="flex-1">
+        <View style={{ width: pageWidth }} className="flex-1">
           <ScrollView
             bounces={false}
             showsVerticalScrollIndicator={false}
@@ -1148,7 +1152,9 @@ export function OnboardingScreen() {
         </View>
       </Animated.ScrollView>
 
-      <View className="gap-5 px-6 pb-8 pt-6">
+      <View
+        style={isDesktop ? { maxWidth: pageWidth, alignSelf: 'center', width: '100%' } : undefined}
+        className="gap-5 px-6 pb-8 pt-6">
         <View className="h-2 flex-row items-center justify-center gap-2">
           {Array.from({ length: PAGE_COUNT }, (_, index) => (
             <PressableScale
