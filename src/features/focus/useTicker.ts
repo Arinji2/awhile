@@ -13,6 +13,13 @@ import { reconcile } from '@/controller/focusController';
 import { logDev } from '@/store/devStore';
 import { useAppStore } from '@/store/useAppStore';
 
+const ZONE_LABEL: Record<PacingZone, string> = {
+  entry: 'settling in — near normal speed',
+  flow: 'deep flow — quietly absorbing extra time',
+  goal: 'momentum peak — strongest stretch',
+  landing: 'final landing — crisp finish',
+};
+
 /** Refreshes on block-relative second boundaries; timing itself uses timestamps. */
 export function useTicker(enabled: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -63,7 +70,7 @@ export function useTicker(enabled: boolean): number {
         if (zone !== lastZone) {
           logDev(
             'Pacing phase',
-            `${zone} zone · ${Math.round(snap.progress * 100)}% shown`,
+            `${ZONE_LABEL[zone]} · ${Math.round(snap.progress * 100)}% shown`,
             'accent'
           );
           lastZone = zone;
@@ -72,9 +79,13 @@ export function useTicker(enabled: boolean): number {
         const bucket = Math.round(tickMs / 200) * 0.2;
         if (Math.abs(bucket - lastRateBucket) >= 0.15) {
           if (bucket > 1) {
-            logDev('Time slowed', `${bucket.toFixed(1)}× · ${tickMs}ms per tick`, 'warn');
+            logDev(
+              'Time slowed',
+              `${bucket.toFixed(1)}× slower · ${tickMs}ms per displayed second`,
+              'warn'
+            );
           } else {
-            logDev('Time normal', `1.0× · ${tickMs}ms per tick`, 'success');
+            logDev('Time normal', `1.0× · ${tickMs}ms per second — no stretch`, 'success');
           }
           lastRateBucket = bucket;
         }

@@ -1,7 +1,8 @@
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 
+import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useDevStore, type DevTone, type DevEvent } from '@/store/devStore';
 import { Icon } from './Icon';
@@ -24,6 +25,7 @@ function timeLabel(at: number): string {
 
 function EventToast({ event }: { event: DevEvent }) {
   const { t } = useTheme();
+  const reduced = useReducedMotionPref();
   const color =
     event.tone === 'warn'
       ? t.danger
@@ -35,7 +37,8 @@ function EventToast({ event }: { event: DevEvent }) {
 
   return (
     <Animated.View
-      entering={FadeInDown.duration(180)}
+      entering={reduced ? undefined : FadeInDown.duration(220)}
+      exiting={reduced ? undefined : FadeOut.duration(160)}
       style={{
         flexDirection: 'row',
         alignItems: 'flex-start',
@@ -97,8 +100,16 @@ export function DevOverlay() {
           width: Math.min(320, width - 32),
           gap: 6,
         }}>
+        <View className="flex-row items-center justify-between px-1">
+          <Text variant="micro" color={t.textSecondary}>
+            DEV INSPECTOR · LIVE
+          </Text>
+          <Text variant="micro" color={t.textSecondary}>
+            shake to hide
+          </Text>
+        </View>
         {events
-          .slice(-5)
+          .slice(-3)
           .reverse()
           .map((event) => (
             <EventToast key={event.id} event={event} />

@@ -86,8 +86,8 @@ async function finalize(block: ActiveBlock, input: FinalizeInput): Promise<void>
 
   if (input.cue) {
     logDev(
-      'Completion cue',
-      `${input.reason} · ${Math.round(input.activeMs / 1000)}s tracked`,
+      'Cue fired',
+      `true end · ${input.reason.replace('_', ' ')} · ${Math.round(input.activeMs / 1000)}s tracked`,
       'success'
     );
     await sound.playChime(store().prefs);
@@ -204,13 +204,17 @@ export async function startBlock(args: {
       rng: Math.random,
     });
     logDev(
-      'Random roll',
-      `+${Math.round(extensionMs / MS.second)}s · ceiling ${Math.round(ceilingMs / MS.second)}s · ${level}`,
+      'Hidden extra picked',
+      extensionMs > 0
+        ? `+${Math.round(extensionMs / MS.second)}s added · max ${Math.round(ceilingMs / MS.second)}s · ${level}`
+        : `No extra this block · ${level}`,
       extensionMs > 0 ? 'accent' : 'info'
     );
     logDev(
-      'Burnout check',
-      `${burnout.level} · ${burnout.reason}`,
+      'Burnout guard',
+      burnout.level === 'none'
+        ? 'none — full extension allowed'
+        : `${burnout.level} — ${burnout.reason.replace('_', ' ')}`,
       burnout.level === 'none' ? 'success' : 'warn'
     );
 
@@ -240,7 +244,11 @@ export async function startBlock(args: {
     void flushPersist().then(() => {
       const end = scheduledEndAt(block);
       if (end !== null) {
-        logDev('Alert scheduled', new Date(end).toLocaleTimeString(), 'info');
+        logDev(
+          'Background alert set',
+          `one notification at ${new Date(end).toLocaleTimeString()}`,
+          'info'
+        );
         void notifications.scheduleCompletion(end, store().prefs);
       }
     });
