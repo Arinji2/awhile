@@ -2,7 +2,7 @@ export type Rating = 'liked' | 'okay' | 'too_much';
 export type EndReason = 'completed' | 'early' | 'hard_stop';
 export type ThemeChoice = 'system' | 'light' | 'dark' | 'colorful';
 export type ThemeName = 'light' | 'dark' | 'colorful';
-export type ExtensionStyle = 'gentle' | 'standard' | 'more';
+export type ExtensionLevel = 'standard' | 'intense' | 'extreme';
 export type HardStop =
   | { readonly mode: 'off' }
   | { readonly mode: 'noExtend' }
@@ -12,8 +12,8 @@ export interface Prefs {
   onboarded: boolean;
   theme: ThemeChoice;
   extensionEnabled: boolean;
-  extensionStyle: ExtensionStyle;
-  extensionCapMin: number;
+  extensionLevel: ExtensionLevel;
+  extensionMaxMin: number | null; // "Never go past"; null means off
   hardStop: HardStop;
   sound: boolean;
   haptics: boolean;
@@ -108,7 +108,7 @@ export interface Runtime {
 
 export interface ExportFile {
   app: 'awhile';
-  schemaVersion: 1;
+  schemaVersion: number;
   exportedAt: number;
   prefs: Prefs;
   profile: LearningProfile;

@@ -4,7 +4,6 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { useBackHandler } from '@/app/useBackHandler';
-import { MS } from '@/core/constants';
 import { formatClock, formatOvertime } from '@/core/format';
 import { snapshot } from '@/core/timer';
 import { finishBlock, pauseBlock, resumeBlock, updateLabel } from '@/controller/focusController';
@@ -64,7 +63,7 @@ export function TimerScreen() {
   const finished = snap?.phase === 'done';
 
   useBackHandler(true, () => {
-    if (!overtime && !finished) setFinishOpen(true);
+    setFinishOpen(true);
     return true;
   });
 
@@ -145,9 +144,7 @@ export function TimerScreen() {
           <Button label="Finish" variant="outline" onPress={handleFinish} />
           {!overtime && !finished ? (
             <Text variant="meta" className="text-center">
-              {block.extensionEnabled
-                ? `Extensions on · up to ${Math.round(block.ceilingMs / MS.minute)} min`
-                : 'Extensions off'}
+              {block.extensionEnabled ? 'Surprise on' : 'Surprise off'}
             </Text>
           ) : null}
         </View>

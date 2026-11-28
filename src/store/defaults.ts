@@ -11,9 +11,9 @@ import { DEFAULT_PROFILE } from '@/core/profile';
 export const createDefaultPrefs = (): Prefs => ({
   onboarded: false,
   theme: 'system',
-  extensionEnabled: false,
-  extensionStyle: 'standard',
-  extensionCapMin: 20,
+  extensionEnabled: true,
+  extensionLevel: 'intense',
+  extensionMaxMin: null,
   hardStop: { mode: 'off' },
   sound: true,
   haptics: true,

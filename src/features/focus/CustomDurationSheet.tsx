@@ -36,7 +36,9 @@ export function CustomDurationSheet({ visible, value, onClose, onSet }: CustomDu
           <Text variant="timer" numeric color={t.accent} adjustsFontSizeToFit>
             {formatMinutes(draft)}
           </Text>
-          <Text variant="meta">Choose a length between 1 and 240 minutes.</Text>
+          <Text variant="meta">
+            Choose a length between {MIN_DURATION_MIN} and {MAX_DURATION_MIN} minutes.
+          </Text>
         </View>
         <Stepper
           value={draft}

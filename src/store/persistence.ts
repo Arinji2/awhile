@@ -23,7 +23,7 @@ import type {
   Runtime,
   Session,
   ThemeChoice,
-  ExtensionStyle,
+  ExtensionLevel,
 } from '@/core/types';
 import type { AppState } from './useAppStore';
 import {
@@ -69,18 +69,29 @@ function sanitizePrefs(raw: unknown): Prefs {
     raw.theme === 'colorful'
       ? raw.theme
       : d.theme;
-  const style: ExtensionStyle =
-    raw.extensionStyle === 'gentle' ||
-    raw.extensionStyle === 'standard' ||
-    raw.extensionStyle === 'more'
-      ? raw.extensionStyle
-      : d.extensionStyle;
+  const level: ExtensionLevel =
+    raw.extensionLevel === 'standard' ||
+    raw.extensionLevel === 'intense' ||
+    raw.extensionLevel === 'extreme'
+      ? raw.extensionLevel
+      : raw.extensionStyle === 'gentle'
+        ? 'standard'
+        : raw.extensionStyle === 'more'
+          ? 'extreme'
+          : d.extensionLevel;
+  const rawMax = raw.extensionMaxMin;
+  const extensionMaxMin =
+    rawMax === null
+      ? null
+      : typeof rawMax === 'number' && Number.isFinite(rawMax)
+        ? clamp(Math.round(rawMax), 1, 90)
+        : d.extensionMaxMin;
   return {
     onboarded: asBoolean(raw.onboarded) ?? d.onboarded,
     theme,
     extensionEnabled: asBoolean(raw.extensionEnabled) ?? d.extensionEnabled,
-    extensionStyle: style,
-    extensionCapMin: clamp(Math.round(asNumber(raw.extensionCapMin) ?? d.extensionCapMin), 1, 20),
+    extensionLevel: level,
+    extensionMaxMin,
     hardStop: sanitizeHardStop(raw.hardStop) ?? d.hardStop,
     sound: asBoolean(raw.sound) ?? d.sound,
     haptics: asBoolean(raw.haptics) ?? d.haptics,
@@ -321,12 +332,19 @@ async function quarantine(key: string, raw: string): Promise<void> {
 
 function migrate(raw: unknown): unknown {
   if (!isRecord(raw)) return raw;
-  switch (raw.schemaVersion) {
-    case SCHEMA_VERSION:
-      return raw;
-    default:
-      return raw;
+  const version = asNumber(raw.schemaVersion) ?? 1;
+  if (version >= SCHEMA_VERSION) return raw;
+
+  const next: Record<string, unknown> = { ...raw };
+  if (version < 2) {
+    // Extension is now opt-out. Pre-release data cannot tell us whether the user
+    // deliberately turned it off, so enable it once during this migration.
+    if (isRecord(next.prefs)) {
+      next.prefs = { ...next.prefs, extensionEnabled: true };
+    }
   }
+  next.schemaVersion = SCHEMA_VERSION;
+  return next;
 }
 
 export async function loadAll(): Promise<AppSnapshot> {

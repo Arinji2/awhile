@@ -8,7 +8,6 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { ThemeChoice } from '@/core/types';
-import { tap } from '@/services/haptics';
 import { usePrefs } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
@@ -21,7 +20,7 @@ import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
-const PAGE_COUNT = 3;
+const PAGE_COUNT = 2;
 const THEMES: readonly { key: ThemeChoice; label: string }[] = [
   { key: 'system', label: 'System' },
   { key: 'light', label: 'Light' },
@@ -98,12 +97,6 @@ export function OnboardingScreen() {
     setTranslate(translate, -page * measured);
   };
 
-  const chooseExtension = (enabled: boolean) => {
-    tap();
-    useAppStore.getState().patchPrefs({ extensionEnabled: enabled });
-    goTo(2);
-  };
-
   const finish = () => {
     useAppStore.getState().patchPrefs({ onboarded: true });
     useUiStore.getState().setTab('focus');
@@ -130,35 +123,12 @@ export function OnboardingScreen() {
                   Awhile is a personal timer, not a study monitor. Your sessions stay on this
                   device, and it never watches what you do.
                 </Text>
-              </View>
-              <Button label="Continue" onPress={() => goTo(1)} />
-            </View>
-
-            <View style={{ width }} className="gap-5">
-              <Text variant="label" color={t.accent}>
-                awhile
-              </Text>
-              <View className="gap-4">
-                <Text variant="title">Some blocks may quietly keep going.</Text>
                 <Text variant="body" color={t.textSecondary}>
-                  You choose a planned time. If Surprise Extension is on, a small, capped extra time
-                  may be added — and you won&apos;t hear an alert at your planned time. You&apos;ll
-                  be notified when the block actually ends. Pause or finish whenever you like, set a
-                  hard stop, or switch it off.
+                  Surprise Extension is on by default: a little extra time may quietly be added,
+                  with no alert at your planned end. You can switch it off any time.
                 </Text>
               </View>
-              <View className="flex-row gap-3">
-                <View className="flex-1">
-                  <Button label="Turn it on" onPress={() => chooseExtension(true)} />
-                </View>
-                <View className="flex-1">
-                  <Button
-                    label="Keep it off"
-                    variant="secondary"
-                    onPress={() => chooseExtension(false)}
-                  />
-                </View>
-              </View>
+              <Button label="Continue" onPress={() => goTo(1)} />
             </View>
 
             <View style={{ width }} className="gap-5">

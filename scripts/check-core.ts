@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { MS } from '../src/core/constants';
+import { MS, SCHEMA_VERSION } from '../src/core/constants';
 import {
   baseCeilingMin,
   buildDistribution,
@@ -59,55 +59,68 @@ function block(overrides: Partial<ActiveBlock> = {}): ActiveBlock {
   };
 }
 
-// 1. Base ceiling values.
-assert.equal(baseCeilingMin(25), 6);
-assert.equal(baseCeilingMin(45), 11);
-assert.equal(baseCeilingMin(60), 15);
-assert.equal(baseCeilingMin(90), 20);
-assert.equal(baseCeilingMin(120), 20);
-assert.equal(baseCeilingMin(3), 0);
+// 1. Level ceilings: fraction of planned, with an absolute maximum.
+assert.equal(baseCeilingMin(25, 'standard'), 12);
+assert.equal(baseCeilingMin(60, 'standard'), 30);
+assert.equal(baseCeilingMin(90, 'standard'), 30);
+assert.equal(baseCeilingMin(3, 'standard'), 1);
+assert.equal(baseCeilingMin(25, 'intense'), 25);
+assert.equal(baseCeilingMin(60, 'intense'), 60);
+assert.equal(baseCeilingMin(90, 'intense'), 60);
+assert.equal(baseCeilingMin(3, 'intense'), 3);
+assert.equal(baseCeilingMin(25, 'extreme'), 37);
+assert.equal(baseCeilingMin(60, 'extreme'), 90);
+assert.equal(baseCeilingMin(90, 'extreme'), 90);
+assert.equal(baseCeilingMin(3, 'extreme'), 4);
 
-// 2. Distribution invariants.
-for (const ceiling of [1, 3, 6, 15, 20]) {
-  for (let step = -3; step <= 2; step += 1) {
-    const dist = buildDistribution(ceiling, step);
+// 2. Distribution invariants and per-level zero chance.
+const levels = ['standard', 'intense', 'extreme'] as const;
+for (const level of levels) {
+  for (const ceiling of [1, 3, 6, 15, 30, 60, 90]) {
+    const dist = buildDistribution(ceiling, level);
     const total = dist.reduce((sum, outcome) => sum + outcome.pct, 0);
-    assert.ok(Math.abs(total - 100) < 0.001, `pct sum ${ceiling}/${step}`);
+    assert.ok(Math.abs(total - 100) < 0.001, `pct sum ${ceiling}/${level}`);
     assert.ok(
       dist.some((outcome) => outcome.minutes === 0),
-      `zero outcome ${ceiling}/${step}`
+      `zero outcome ${ceiling}/${level}`
     );
     assert.ok(
       dist.every((outcome) => outcome.minutes <= ceiling),
-      `ceiling bound ${ceiling}/${step}`
+      `ceiling bound ${ceiling}/${level}`
     );
   }
 }
+assert.equal(buildDistribution(20, 'standard')[0]?.pct, 15);
+assert.equal(buildDistribution(20, 'intense')[0]?.pct, 5);
+assert.equal(buildDistribution(20, 'extreme')[0]?.pct, 0);
 
-// 3. Exact distribution for a 60 min block at a 15 min ceiling.
-assert.deepEqual(buildDistribution(15, 0), [
-  { minutes: 0, pct: 35 },
-  { minutes: 3, pct: 25 },
-  { minutes: 5, pct: 20 },
-  { minutes: 8, pct: 15 },
-  { minutes: 12, pct: 5 },
+// 3. Intense, 25 min block: ceiling 25 → 0 / 4 / 8 / 13 / 19 / 25.
+assert.deepEqual(buildDistribution(25, 'intense'), [
+  { minutes: 0, pct: 5 },
+  { minutes: 4, pct: 9.5 },
+  { minutes: 8, pct: 19 },
+  { minutes: 13, pct: 28.5 },
+  { minutes: 19, pct: 23.75 },
+  { minutes: 25, pct: 14.25 },
 ]);
 
-// 4. Ceiling honours user cap, noExtend and a time hard stop.
+// 4. Ceiling honours never-go-past, noExtend and a time hard stop.
 assert.equal(
   computeCeilingMin({
     plannedMs: 60 * MS.minute,
-    userCapMin: 5,
+    level: 'intense',
+    maxMin: 15,
     hardStop: { mode: 'off' },
     hardStopAt: null,
     startedAt: START,
   }),
-  5
+  15
 );
 assert.equal(
   computeCeilingMin({
     plannedMs: 60 * MS.minute,
-    userCapMin: 20,
+    level: 'intense',
+    maxMin: null,
     hardStop: { mode: 'noExtend' },
     hardStopAt: null,
     startedAt: START,
@@ -117,7 +130,8 @@ assert.equal(
 assert.equal(
   computeCeilingMin({
     plannedMs: 60 * MS.minute,
-    userCapMin: 20,
+    level: 'intense',
+    maxMin: null,
     hardStop: { mode: 'time', minutesOfDay: 0 },
     hardStopAt: START + 75 * MS.minute,
     startedAt: START,
@@ -127,23 +141,35 @@ assert.equal(
 assert.equal(
   computeCeilingMin({
     plannedMs: 60 * MS.minute,
-    userCapMin: 20,
+    level: 'extreme',
+    maxMin: null,
     hardStop: { mode: 'time', minutesOfDay: 0 },
     hardStopAt: START + 70 * MS.minute,
     startedAt: START,
   }),
   10
 );
+assert.equal(
+  computeCeilingMin({
+    plannedMs: 60 * MS.minute,
+    level: 'standard',
+    maxMin: 90,
+    hardStop: { mode: 'off' },
+    hardStopAt: null,
+    startedAt: START,
+  }),
+  30
+);
 
 // 5. Draw boundaries.
-const dist15 = buildDistribution(15, 0);
+const dist25 = buildDistribution(25, 'intense');
 assert.equal(
-  pickExtensionMs(dist15, () => 0),
+  pickExtensionMs(dist25, () => 0),
   0
 );
 assert.equal(
-  pickExtensionMs(dist15, () => 0.9999),
-  12 * MS.minute
+  pickExtensionMs(dist25, () => 0.9999),
+  25 * MS.minute
 );
 
 // 6. Timestamp timer math.
@@ -178,7 +204,7 @@ assert.equal(pausedPastStop.phase, 'done');
 assert.equal(pausedPastStop.endReason, 'hard_stop');
 assert.equal(pausedPastStop.activeMs, 10 * MS.minute);
 
-// 7. Rating adaptation.
+// 7. Rating adaptation: at most one notch, bounded to one level either side.
 let profile: LearningProfile = DEFAULT_PROFILE;
 profile = applyRating(profile, 'liked', START);
 profile = applyRating(profile, 'liked', START + 1);
@@ -188,6 +214,7 @@ assert.equal(profile.step, 1);
 const beforeTooMuch = profile.step;
 profile = applyRating(profile, 'too_much', START + 3);
 assert.ok(profile.step <= beforeTooMuch);
+assert.ok(profile.step >= -1);
 const beforeOkay = profile.step;
 profile = applyRating(profile, 'okay', START + 4);
 assert.equal(profile.step, beforeOkay);
@@ -195,7 +222,7 @@ for (let i = 0; i < 30; i += 1) {
   const before = profile.step;
   profile = applyRating(profile, 'too_much', START + 5 + i);
   assert.ok(Math.abs(profile.step - before) <= 1);
-  assert.ok(profile.step >= -3 && profile.step <= 2);
+  assert.ok(profile.step >= -1 && profile.step <= 1);
 }
 
 // 8. Short block suggestion.
@@ -223,14 +250,14 @@ const session: Session = {
 };
 const sample: ExportFile = {
   app: 'awhile',
-  schemaVersion: 1,
+  schemaVersion: SCHEMA_VERSION,
   exportedAt: START + 60 * MS.minute,
   prefs: {
     onboarded: true,
     theme: 'system',
     extensionEnabled: true,
-    extensionStyle: 'standard',
-    extensionCapMin: 20,
+    extensionLevel: 'intense',
+    extensionMaxMin: null,
     hardStop: { mode: 'off' },
     sound: true,
     haptics: true,

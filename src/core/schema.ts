@@ -6,7 +6,7 @@ import type { ExportFile } from './types';
 const ratingSchema = z.enum(['liked', 'okay', 'too_much']);
 const endReasonSchema = z.enum(['completed', 'early', 'hard_stop']);
 const themeChoiceSchema = z.enum(['system', 'light', 'dark', 'colorful']);
-const extensionStyleSchema = z.enum(['gentle', 'standard', 'more']);
+const extensionLevelSchema = z.enum(['standard', 'intense', 'extreme']);
 
 const hardStopSchema = z.union([
   z.object({ mode: z.literal('off') }),
@@ -18,8 +18,8 @@ const prefsSchema = z.object({
   onboarded: z.boolean(),
   theme: themeChoiceSchema,
   extensionEnabled: z.boolean(),
-  extensionStyle: extensionStyleSchema,
-  extensionCapMin: z.number(),
+  extensionLevel: extensionLevelSchema,
+  extensionMaxMin: z.number().nullable(),
   hardStop: hardStopSchema,
   sound: z.boolean(),
   haptics: z.boolean(),

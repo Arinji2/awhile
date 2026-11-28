@@ -9,9 +9,8 @@ import Animated, {
 
 import { DURATION_PRESETS_MIN, LABEL_MAX_LENGTH, MS } from '@/core/constants';
 import { formatClock, formatDuration } from '@/core/format';
-import { computeCeilingMin } from '@/core/extension';
 import { dailySummaries } from '@/core/stats';
-import { dayKey, formatClockTime, nextOccurrence } from '@/core/time';
+import { dayKey } from '@/core/time';
 import { startBlock } from '@/controller/focusController';
 import { useBlocks, usePrefs, useSessions } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
@@ -67,28 +66,7 @@ export function HomeScreen() {
     transform: [{ scale: 1 + pulse.value * 0.04 }],
   }));
 
-  const hardStopAt =
-    prefs.hardStop.mode === 'time' && now > 0
-      ? nextOccurrence(prefs.hardStop.minutesOfDay, now)
-      : null;
-  const ceilingMin = computeCeilingMin({
-    plannedMs: duration * MS.minute,
-    userCapMin: prefs.extensionCapMin,
-    hardStop: prefs.hardStop,
-    hardStopAt,
-    startedAt: now,
-  });
-
-  const extensionSublabel =
-    prefs.hardStop.mode === 'noExtend'
-      ? 'Ends at planned time'
-      : !prefs.extensionEnabled
-        ? 'Off'
-        : `On · up to ${ceilingMin} min${
-            prefs.hardStop.mode === 'time'
-              ? ` · hard stop ${formatClockTime(prefs.hardStop.minutesOfDay)}`
-              : ''
-          }`;
+  const extensionSublabel = prefs.extensionEnabled ? 'Surprise on' : 'Surprise off';
 
   const todayMs = useMemo(
     () => (now === 0 ? 0 : (dailySummaries(blocks, sessions).get(dayKey(now))?.focusMs ?? 0)),
@@ -201,11 +179,7 @@ export function HomeScreen() {
           setCustomOpen(false);
         }}
       />
-      <ExtensionInfoSheet
-        visible={infoOpen}
-        ceilingMin={ceilingMin}
-        onClose={() => setInfoOpen(false)}
-      />
+      <ExtensionInfoSheet visible={infoOpen} onClose={() => setInfoOpen(false)} />
     </Screen>
   );
 }

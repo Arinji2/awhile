@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import Constants from 'expo-constants';
 
-import { EXTENSION_CAP_OPTIONS_MIN } from '@/core/constants';
+import { EXTENSION_MAX_OPTIONS_MIN } from '@/core/constants';
 import { formatClockTime } from '@/core/time';
-import type { ExtensionStyle, ThemeChoice } from '@/core/types';
+import type { ExtensionLevel, ThemeChoice } from '@/core/types';
 import { exportData, pickImportFile, type ImportSelection } from '@/services/dataIO';
 import { cancelPending, ensurePermission, scheduleTest } from '@/services/notifications';
 import { clearAllStorage, flushPersist } from '@/store/persistence';
@@ -31,10 +31,10 @@ const THEMES: readonly SegmentedOption<ThemeChoice>[] = [
   { value: 'dark', label: 'Dark' },
   { value: 'colorful', label: 'Colorful' },
 ];
-const STYLES: readonly SegmentedOption<ExtensionStyle>[] = [
-  { value: 'gentle', label: 'Gentle' },
+const LEVELS: readonly SegmentedOption<ExtensionLevel>[] = [
   { value: 'standard', label: 'Standard' },
-  { value: 'more', label: 'More' },
+  { value: 'intense', label: 'Intense' },
+  { value: 'extreme', label: 'Extreme' },
 ];
 
 type ImportData = Extract<ImportSelection, { ok: true }>;
@@ -188,34 +188,39 @@ export function SettingsScreen() {
           />
         ) : null}
 
-        <Section title="Appearance">
+        <Section title="Look">
           <Segmented options={THEMES} value={prefs.theme} onChange={(theme) => patch({ theme })} />
         </Section>
 
-        <Section title="Surprise Extension">
+        <Section title="Surprise">
           <ToggleRow
             label="Surprise Extension"
             value={prefs.extensionEnabled}
             onValueChange={(extensionEnabled) => patch({ extensionEnabled })}
           />
           <Text variant="meta" color={t.textSecondary}>
-            Gentle leans toward shorter, rarer extensions. More leans longer. All are capped.
+            Intense is the default. Every level has a firm limit.
           </Text>
           <Segmented
-            options={STYLES}
-            value={prefs.extensionStyle}
-            onChange={(extensionStyle) => patch({ extensionStyle })}
+            options={LEVELS}
+            value={prefs.extensionLevel}
+            onChange={(extensionLevel) => patch({ extensionLevel })}
           />
           <Text variant="meta" color={t.textSecondary}>
-            Also limited to 25% of your planned time.
+            Never go past
           </Text>
           <View className="flex-row flex-wrap gap-2">
-            {EXTENSION_CAP_OPTIONS_MIN.map((minutes) => (
+            <Chip
+              label="Off"
+              selected={prefs.extensionMaxMin === null}
+              onPress={() => patch({ extensionMaxMin: null })}
+            />
+            {EXTENSION_MAX_OPTIONS_MIN.map((minutes) => (
               <Chip
                 key={minutes}
                 label={`${minutes} min`}
-                selected={prefs.extensionCapMin === minutes}
-                onPress={() => patch({ extensionCapMin: minutes })}
+                selected={prefs.extensionMaxMin === minutes}
+                onPress={() => patch({ extensionMaxMin: minutes })}
               />
             ))}
           </View>
@@ -226,7 +231,7 @@ export function SettingsScreen() {
           />
         </Section>
 
-        <Section title="Timer">
+        <Section title="Alerts">
           <ToggleRow
             label="Completion sound"
             value={prefs.sound}
@@ -249,21 +254,7 @@ export function SettingsScreen() {
           />
         </Section>
 
-        <Section title="Accessibility">
-          <ToggleRow
-            label="Reduce motion"
-            sublabel="Also follows your system setting."
-            value={prefs.reduceMotion}
-            onValueChange={(reduceMotion) => patch({ reduceMotion })}
-          />
-          <ToggleRow
-            label="High contrast"
-            value={prefs.highContrast}
-            onValueChange={(highContrast) => patch({ highContrast })}
-          />
-        </Section>
-
-        <Section title="Privacy & data">
+        <Section title="Data">
           <Text variant="body" color={t.textSecondary}>
             Everything stays on this device. Awhile has no account, no analytics, and doesn&apos;t
             monitor what you do.
@@ -278,17 +269,28 @@ export function SettingsScreen() {
           <Button label="Delete all data" variant="danger" onPress={() => setConfirm('delete')} />
         </Section>
 
-        <Section title="About">
-          <View className="flex-row items-baseline justify-between">
-            <Text variant="label">awhile</Text>
-            <Text variant="meta" color={t.textSecondary}>
-              {Constants.expoConfig?.version ?? '1.0.0'}
-            </Text>
-          </View>
+        <Section title="Accessibility">
+          <ToggleRow
+            label="Reduce motion"
+            sublabel="Also follows your system setting."
+            value={prefs.reduceMotion}
+            onValueChange={(reduceMotion) => patch({ reduceMotion })}
+          />
+          <ToggleRow
+            label="High contrast"
+            value={prefs.highContrast}
+            onValueChange={(highContrast) => patch({ highContrast })}
+          />
+        </Section>
+
+        <View className="flex-row items-baseline justify-between py-3">
+          <Text variant="meta" color={t.textSecondary}>
+            awhile · {Constants.expoConfig?.version ?? '1.0.0'}
+          </Text>
           <Text variant="meta" color={t.textSecondary}>
             Stay a little longer.
           </Text>
-        </Section>
+        </View>
       </View>
 
       <HardStopSheet

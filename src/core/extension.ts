@@ -1,29 +1,49 @@
-import type { ExtensionStyle, HardStop, LearningProfile, Prefs } from './types';
-import {
-  EXTENSION_FRACTION_OF_PLANNED,
-  GLOBAL_MAX_EXTENSION_MIN,
-  MS,
-  STEP_MAX,
-  STEP_MIN,
-} from './constants';
+import type { ExtensionLevel, HardStop, LearningProfile, Prefs } from './types';
+import { MS, STEP_MAX, STEP_MIN } from './constants';
 
 export const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));
 
-export function baseCeilingMin(plannedMin: number): number {
-  return Math.floor(Math.min(plannedMin * EXTENSION_FRACTION_OF_PLANNED, GLOBAL_MAX_EXTENSION_MIN));
+export interface LevelConfig {
+  /** Ceiling as a fraction of the planned duration. */
+  readonly fraction: number;
+  /** Hard absolute ceiling in minutes. */
+  readonly maxMin: number;
+  /** Probability of no extension at all, in percent. */
+  readonly zeroPct: number;
+  /** Relative weights for the five tier outcomes. */
+  readonly weights: readonly number[];
+}
+
+export const EXTENSION_LEVELS: Record<ExtensionLevel, LevelConfig> = {
+  standard: { fraction: 0.5, maxMin: 30, zeroPct: 15, weights: [25, 30, 25, 15, 5] },
+  intense: { fraction: 1, maxMin: 60, zeroPct: 5, weights: [10, 20, 30, 25, 15] },
+  extreme: { fraction: 1.5, maxMin: 90, zeroPct: 0, weights: [5, 15, 30, 30, 20] },
+};
+
+export const EXTENSION_LEVEL_ORDER: readonly ExtensionLevel[] = ['standard', 'intense', 'extreme'];
+
+export const EXTENSION_TIER_FRACTIONS = [0.15, 0.3, 0.5, 0.75, 1] as const;
+
+/** Duration-based ceiling for a level, rounded down to whole minutes. */
+export function baseCeilingMin(plannedMin: number, level: ExtensionLevel): number {
+  const config = EXTENSION_LEVELS[level];
+  return Math.floor(Math.min(plannedMin * config.fraction, config.maxMin));
 }
 
 export interface CeilingInput {
   plannedMs: number;
-  userCapMin: number;
+  level: ExtensionLevel;
+  maxMin: number | null;
   hardStop: HardStop;
   hardStopAt: number | null;
   startedAt: number;
 }
 
+/** Final ceiling in whole minutes. Never negative. */
 export function computeCeilingMin(i: CeilingInput): number {
   if (i.hardStop.mode === 'noExtend') return 0;
-  let c = Math.min(baseCeilingMin(i.plannedMs / MS.minute), i.userCapMin);
+  let c = baseCeilingMin(i.plannedMs / MS.minute, i.level);
+  if (i.maxMin !== null) c = Math.min(c, i.maxMin);
   if (i.hardStop.mode === 'time' && i.hardStopAt !== null) {
     const roomMin = Math.floor((i.hardStopAt - i.startedAt - i.plannedMs) / MS.minute);
     c = Math.min(c, roomMin);
@@ -36,42 +56,39 @@ export interface WeightedOutcome {
   readonly pct: number;
 }
 
-const BASE_TIER_FRACTIONS = [0.2, 1 / 3, 8 / 15, 0.8] as const;
-const BASE_TIER_WEIGHTS = [25, 20, 15, 5] as const;
-const ZERO_PCT_BY_STEP = [60, 50, 42, 35, 30, 25] as const;
-
-const STYLE_OFFSET: Record<ExtensionStyle, number> = { gentle: -1, standard: 0, more: 1 };
-
-export function effectiveStep(profile: LearningProfile, style: ExtensionStyle): number {
-  return clamp(profile.step + STYLE_OFFSET[style], STEP_MIN, STEP_MAX);
+/** Learning can move the chosen level by one notch in either direction. */
+export function effectiveLevel(profile: LearningProfile, level: ExtensionLevel): ExtensionLevel {
+  const chosen = EXTENSION_LEVEL_ORDER.indexOf(level);
+  const step = clamp(Math.round(profile.step), STEP_MIN, STEP_MAX);
+  const index = clamp(chosen + step, 0, EXTENSION_LEVEL_ORDER.length - 1);
+  return EXTENSION_LEVEL_ORDER[index] ?? level;
 }
 
-export function buildDistribution(ceilingMin: number, step: number): WeightedOutcome[] {
+/** Distribution always contains {minutes: 0}. Percentages sum to 100. */
+export function buildDistribution(ceilingMin: number, level: ExtensionLevel): WeightedOutcome[] {
   if (ceilingMin < 1) return [{ minutes: 0, pct: 100 }];
-  const s = clamp(Math.round(step), STEP_MIN, STEP_MAX);
-  const zeroPct = ZERO_PCT_BY_STEP[s + 3] ?? 35;
-  const tierCount = s <= -3 ? 2 : s === -2 ? 3 : 4;
-  const weights = BASE_TIER_WEIGHTS.slice(0, tierCount);
-  const weightSum = weights.reduce((a, b) => a + b, 0);
+  const config = EXTENSION_LEVELS[level];
+  const weightSum = config.weights.reduce((sum, weight) => sum + weight, 0);
   const merged = new Map<number, number>();
-  weights.forEach((w, idx) => {
-    const frac = BASE_TIER_FRACTIONS[idx] ?? 0.2;
-    const minutes = Math.min(ceilingMin, Math.max(1, Math.round(ceilingMin * frac)));
-    merged.set(minutes, (merged.get(minutes) ?? 0) + ((100 - zeroPct) * w) / weightSum);
+  config.weights.forEach((weight, index) => {
+    const fraction = EXTENSION_TIER_FRACTIONS[index] ?? 0.15;
+    const minutes = Math.min(ceilingMin, Math.max(1, Math.round(ceilingMin * fraction)));
+    merged.set(minutes, (merged.get(minutes) ?? 0) + ((100 - config.zeroPct) * weight) / weightSum);
   });
-  const out: WeightedOutcome[] = [{ minutes: 0, pct: zeroPct }];
+  const out: WeightedOutcome[] = [{ minutes: 0, pct: config.zeroPct }];
   [...merged.entries()]
     .sort((a, b) => a[0] - b[0])
     .forEach(([minutes, pct]) => out.push({ minutes, pct }));
   return out;
 }
 
+/** One draw, once per block, at block start. `rng` returns [0,1). */
 export function pickExtensionMs(dist: readonly WeightedOutcome[], rng: () => number): number {
-  const total = dist.reduce((s, o) => s + o.pct, 0);
+  const total = dist.reduce((sum, outcome) => sum + outcome.pct, 0);
   let r = rng() * total;
-  for (const o of dist) {
-    if (r < o.pct) return o.minutes * MS.minute;
-    r -= o.pct;
+  for (const outcome of dist) {
+    if (r < outcome.pct) return outcome.minutes * MS.minute;
+    r -= outcome.pct;
   }
   return 0;
 }
@@ -83,23 +100,22 @@ export interface Selection {
 
 export function selectExtension(args: {
   plannedMs: number;
-  prefs: Pick<Prefs, 'extensionEnabled' | 'extensionStyle' | 'extensionCapMin' | 'hardStop'>;
+  prefs: Pick<Prefs, 'extensionEnabled' | 'extensionLevel' | 'extensionMaxMin' | 'hardStop'>;
   profile: LearningProfile;
   hardStopAt: number | null;
   startedAt: number;
   rng: () => number;
 }): Selection {
   if (!args.prefs.extensionEnabled) return { extensionMs: 0, ceilingMs: 0 };
+  const level = effectiveLevel(args.profile, args.prefs.extensionLevel);
   const ceilingMin = computeCeilingMin({
     plannedMs: args.plannedMs,
-    userCapMin: args.prefs.extensionCapMin,
+    level,
+    maxMin: args.prefs.extensionMaxMin,
     hardStop: args.prefs.hardStop,
     hardStopAt: args.hardStopAt,
     startedAt: args.startedAt,
   });
-  const dist = buildDistribution(
-    ceilingMin,
-    effectiveStep(args.profile, args.prefs.extensionStyle)
-  );
+  const dist = buildDistribution(ceilingMin, level);
   return { extensionMs: pickExtensionMs(dist, args.rng), ceilingMs: ceilingMin * MS.minute };
 }
