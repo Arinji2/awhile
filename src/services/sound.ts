@@ -29,3 +29,10 @@ export async function playChime(prefs: Prefs): Promise<void> {
     // Audio cues never interrupt a focus transition.
   }
 }
+
+/** Cut the tune short and rewind it so it never overlaps a new block. */
+export function stopChime(): void {
+  if (player === null) return;
+  player.pause();
+  void player.seekTo(0).catch(() => undefined);
+}

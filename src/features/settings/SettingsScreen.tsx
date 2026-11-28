@@ -8,6 +8,7 @@ import { formatClockTime } from '@/core/time';
 import type { ExtensionLevel, ThemeChoice } from '@/core/types';
 import { exportData, pickImportFile, type ImportSelection } from '@/services/dataIO';
 import { cancelPending, ensurePermission, scheduleTest } from '@/services/notifications';
+import { stopChime } from '@/services/sound';
 import { clearAllStorage, flushPersist } from '@/store/persistence';
 import { useFlow, usePrefs } from '@/store/selectors';
 import { useSheet } from '@/store/sheetStore';
@@ -334,7 +335,10 @@ export function SettingsScreen() {
                 label="Completion tune"
                 sublabel="Play a short, happy tune when a block ends."
                 value={prefs.sound}
-                onValueChange={(sound) => patch({ sound })}
+                onValueChange={(sound) => {
+                  if (!sound) stopChime();
+                  patch({ sound });
+                }}
               />
               <Hairline />
               <FlatSwitchRow

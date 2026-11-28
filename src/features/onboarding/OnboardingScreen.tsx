@@ -30,6 +30,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ThemeChoice } from '@/core/types';
 import { ensurePermission } from '@/services/notifications';
+import { stopChime } from '@/services/sound';
 import { usePrefs } from '@/store/selectors';
 import { useUiStore } from '@/store/uiStore';
 import { useAppStore } from '@/store/useAppStore';
@@ -1116,7 +1117,10 @@ export function OnboardingScreen() {
                   label="Completion tune"
                   sublabel="Play a short, happy tune when a block ends."
                   value={prefs.sound}
-                  onValueChange={(sound) => useAppStore.getState().patchPrefs({ sound })}
+                  onValueChange={(sound) => {
+                    if (!sound) stopChime();
+                    useAppStore.getState().patchPrefs({ sound });
+                  }}
                 />
               </Animated.View>
 

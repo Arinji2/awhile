@@ -162,6 +162,7 @@ export async function startBlock(args: {
 }): Promise<void> {
   if (startInFlight) return;
   startInFlight = true;
+  sound.stopChime();
 
   try {
     await reconcile(Date.now(), 'action');
