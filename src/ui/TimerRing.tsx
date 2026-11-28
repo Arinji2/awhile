@@ -50,7 +50,9 @@ export function TimerRing({
   const circumference = 2 * Math.PI * radius;
   const dashLength = circumference * (1 - GAP_FRACTION);
   const arcProgress = isExternal ? progress : internal;
-  const sparkRadius = radius + stroke * 1.9;
+  // Sit just outside the stroke so the spark's vertical position lands on the
+  // circle's radius line while its x stays centred in the open gap.
+  const sparkRadius = radius + stroke * 0.6;
   const sparkX = center + sparkRadius * Math.cos(SPARK_ANGLE);
   const sparkY = center + sparkRadius * Math.sin(SPARK_ANGLE);
   const rotation = `rotate(-45 ${center} ${center})`;
