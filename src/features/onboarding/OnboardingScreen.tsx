@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useColorScheme, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
   Extrapolation,
@@ -810,13 +810,14 @@ function EqualizerBars() {
   );
 }
 
-function previewTokens(choice: ThemeChoice) {
+function previewTokens(choice: ThemeChoice, systemDark: boolean) {
   if (choice === 'system') {
+    const system = systemDark ? TOKENS.dark : TOKENS.light;
     return {
-      background: TOKENS.light.surfaceContainer,
-      border: TOKENS.light.outlineVariant,
-      accent: TOKENS.light.accent,
-      dot: TOKENS.light.brandApricot,
+      background: system.surfaceContainer,
+      border: system.outlineVariant,
+      accent: system.accent,
+      dot: system.brandApricot,
     };
   }
   if (choice === 'dark') {
@@ -844,7 +845,8 @@ function previewTokens(choice: ThemeChoice) {
 }
 
 function ThemePreview({ choice }: { choice: ThemeChoice }) {
-  const tokens = previewTokens(choice);
+  const scheme = useColorScheme();
+  const tokens = previewTokens(choice, scheme === 'dark');
   return (
     <View
       className="h-24 w-full justify-between rounded-2xl border p-2"
