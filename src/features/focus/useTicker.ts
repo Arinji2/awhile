@@ -1,62 +1,81 @@
 import { useEffect, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
+import { activeMsAt, scheduledEndAt, snapshot } from '@/core/timer';
 import { reconcile } from '@/controller/focusController';
 import { useAppStore } from '@/store/useAppStore';
-import { snapshot } from '@/core/timer';
 
-/** Refreshes once per displayed second; timing itself always comes from timestamps. */
+/** Refreshes on block-relative second boundaries; timing itself uses timestamps. */
 export function useTicker(enabled: boolean): number {
-  const [now, setNow] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     if (!enabled) return undefined;
-    let interval: ReturnType<typeof setInterval> | null = null;
-    let lastSecond = -1;
+    let timeout: ReturnType<typeof setTimeout> | null = null;
+    let stopped = false;
 
     const tick = () => {
+      if (stopped) return;
       const current = Date.now();
-      const second = Math.floor(current / 1000);
-      if (second !== lastSecond) {
-        lastSecond = second;
-        setNow(current);
-      }
+      setNow(current);
+
       const state = useAppStore.getState();
-      const active = state.runtime.block;
-      if (active !== null) {
-        const snap = snapshot(active, current);
+      const block = state.runtime.block;
+      let delay = 1000;
+
+      if (block !== null) {
+        const snap = snapshot(block, current);
         if (snap.phase === 'done') void reconcile(current, 'tick');
+
+        // Align with the displayed second, which is relative to the block's own clock.
+        const remainder = activeMsAt(block, current) % 1000;
+        delay = remainder === 0 ? 1000 : 1000 - remainder;
+
+        if (block.status === 'running' && block.lastResumedAt !== null) {
+          const plannedAt = block.lastResumedAt + (block.plannedMs - block.activeMsAccrued);
+          const untilPlanned = plannedAt - current;
+          if (untilPlanned > 0 && untilPlanned < delay) delay = untilPlanned;
+        }
+        const end = scheduledEndAt(block);
+        if (end !== null) {
+          const untilEnd = end - current;
+          if (untilEnd > 0 && untilEnd < delay) delay = untilEnd;
+        }
       }
+
       const activeBreak = state.runtime.breakState;
-      if (
-        activeBreak !== null &&
-        activeBreak.plannedMs !== null &&
-        current >= activeBreak.startedAt + activeBreak.plannedMs
-      ) {
-        void reconcile(current, 'tick');
+      if (activeBreak !== null && activeBreak.plannedMs !== null) {
+        const untilEnd = activeBreak.startedAt + activeBreak.plannedMs - current;
+        if (untilEnd <= 0) void reconcile(current, 'tick');
+        else if (untilEnd < delay) delay = untilEnd;
       }
+
+      timeout = setTimeout(tick, Math.max(16, Math.ceil(delay) + 8));
     };
 
     const start = () => {
-      if (interval === null) interval = setInterval(tick, 250);
+      if (timeout === null) tick();
     };
     const stop = () => {
-      if (interval !== null) {
-        clearInterval(interval);
-        interval = null;
+      stopped = true;
+      if (timeout !== null) {
+        clearTimeout(timeout);
+        timeout = null;
       }
     };
     const onAppState = (status: AppStateStatus) => {
-      if (status === 'active') start();
-      else stop();
+      if (status === 'active') {
+        stopped = false;
+        start();
+      } else {
+        stop();
+      }
     };
 
     const subscription = AppState.addEventListener('change', onAppState);
     if (AppState.currentState === 'active') start();
-    const frame = requestAnimationFrame(tick);
 
     return () => {
-      cancelAnimationFrame(frame);
       stop();
       subscription.remove();
     };

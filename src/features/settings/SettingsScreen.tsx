@@ -173,7 +173,7 @@ export function SettingsScreen() {
     await cancelPending();
     await clearAllStorage();
     useAppStore.getState().wipeAll();
-    useUiStore.getState().setTab('focus');
+    useUiStore.getState().reset();
     showNotice('All data deleted.');
   };
 

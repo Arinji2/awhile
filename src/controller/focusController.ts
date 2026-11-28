@@ -35,7 +35,7 @@ import * as haptics from '@/services/haptics';
 import * as notifications from '@/services/notifications';
 import * as sound from '@/services/sound';
 
-export type ReconcileSource = 'launch' | 'foreground' | 'tick';
+export type ReconcileSource = 'launch' | 'foreground' | 'tick' | 'action';
 
 interface FinalizeInput {
   reason: EndReason;
@@ -82,14 +82,14 @@ async function finalize(block: ActiveBlock, input: FinalizeInput): Promise<void>
     current.finalizeBlock(record);
   }
 
-  await flushPersist();
-  await notifications.cancelPending();
-
   if (input.cue) {
     await sound.playChime(store().prefs);
     haptics.success();
     AccessibilityInfo.announceForAccessibility('Block complete');
   }
+
+  await flushPersist();
+  await notifications.cancelPending();
 }
 
 async function finishBreak(endedAt: number, cue: boolean): Promise<void> {
@@ -111,13 +111,13 @@ async function finishBreak(endedAt: number, cue: boolean): Promise<void> {
   };
   current.endBreak(record);
 
-  await flushPersist();
-  await notifications.cancelPending();
-
   if (cue) {
     await sound.playChime(store().prefs);
     haptics.success();
   }
+
+  await flushPersist();
+  await notifications.cancelPending();
 }
 
 export async function reconcile(now: number, source: ReconcileSource): Promise<void> {
@@ -146,67 +146,79 @@ export async function reconcile(now: number, source: ReconcileSource): Promise<v
   }
 }
 
+let startInFlight = false;
+
 export async function startBlock(args: {
   durationMin: number;
   label: string;
   continueSession: boolean;
 }): Promise<void> {
-  const now = Date.now();
-  await notifications.ensurePermission();
-  await reconcile(now, 'tick');
+  if (startInFlight) return;
+  startInFlight = true;
 
-  const current = store();
-  const { prefs, profile } = current;
-  const durationMin = clamp(Math.round(args.durationMin), MIN_DURATION_MIN, MAX_DURATION_MIN);
-  const plannedMs = durationMin * MS.minute;
-  const hardStopAt =
-    prefs.hardStop.mode === 'time' ? nextOccurrence(prefs.hardStop.minutesOfDay, now) : null;
-  const { extensionMs, ceilingMs } = selectExtension({
-    plannedMs,
-    prefs,
-    profile,
-    hardStopAt,
-    startedAt: now,
-    rng: Math.random,
-  });
+  try {
+    await reconcile(Date.now(), 'action');
+    // Take the clock only after every await so the first second isn't already gone.
+    const now = Date.now();
 
-  let session: Session | undefined;
-  if (args.continueSession && current.runtime.sessionId !== null) {
-    session = current.sessions.find((item) => item.id === current.runtime.sessionId);
+    const current = store();
+    const { prefs, profile } = current;
+    const durationMin = clamp(Math.round(args.durationMin), MIN_DURATION_MIN, MAX_DURATION_MIN);
+    const plannedMs = durationMin * MS.minute;
+    const hardStopAt =
+      prefs.hardStop.mode === 'time' ? nextOccurrence(prefs.hardStop.minutesOfDay, now) : null;
+    const { extensionMs, ceilingMs } = selectExtension({
+      plannedMs,
+      prefs,
+      profile,
+      hardStopAt,
+      startedAt: now,
+      rng: Math.random,
+    });
+
+    let session: Session | undefined;
+    if (args.continueSession && current.runtime.sessionId !== null) {
+      session = current.sessions.find((item) => item.id === current.runtime.sessionId);
+    }
+    if (session === undefined) {
+      session = { id: newId(), startedAt: now, endedAt: null, label: args.label };
+    }
+
+    const block: ActiveBlock = {
+      id: newId(),
+      sessionId: session.id,
+      plannedMs,
+      extensionMs,
+      ceilingMs,
+      extensionEnabled: prefs.extensionEnabled && ceilingMs > 0,
+      startedAt: now,
+      status: 'running',
+      activeMsAccrued: 0,
+      lastResumedAt: now,
+      pauses: [],
+      hardStopAt,
+    };
+
+    // The block is visible immediately; persistence and alerts follow it.
+    current.beginBlock(block, session);
+    current.patchPrefs({ lastDurationMin: durationMin });
+    useUiStore.getState().initDraft(durationMin);
+    haptics.medium();
+
+    const endAt = scheduledEndAt(block);
+    void flushPersist().then(() => {
+      const end = scheduledEndAt(block);
+      if (end !== null) void notifications.scheduleCompletion(end, store().prefs);
+    });
+    if (endAt === null) void notifications.cancelPending();
+  } finally {
+    startInFlight = false;
   }
-  if (session === undefined) {
-    session = { id: newId(), startedAt: now, endedAt: null, label: args.label };
-  }
-
-  const block: ActiveBlock = {
-    id: newId(),
-    sessionId: session.id,
-    plannedMs,
-    extensionMs,
-    ceilingMs,
-    extensionEnabled: prefs.extensionEnabled && ceilingMs > 0,
-    startedAt: now,
-    status: 'running',
-    activeMsAccrued: 0,
-    lastResumedAt: now,
-    pauses: [],
-    hardStopAt,
-  };
-
-  current.beginBlock(block, session);
-  current.patchPrefs({ lastDurationMin: durationMin });
-  useUiStore.getState().initDraft(durationMin);
-
-  await flushPersist();
-
-  const endAt = scheduledEndAt(block);
-  if (endAt !== null) await notifications.scheduleCompletion(endAt, store().prefs);
-  haptics.medium();
 }
 
 export async function pauseBlock(): Promise<void> {
   const now = Date.now();
-  await reconcile(now, 'tick');
+  await reconcile(now, 'action');
   const current = store();
   const block = current.runtime.block;
   if (block === null || block.status !== 'running') return;
@@ -219,7 +231,7 @@ export async function pauseBlock(): Promise<void> {
 
 export async function resumeBlock(): Promise<void> {
   const now = Date.now();
-  await reconcile(now, 'tick');
+  await reconcile(now, 'action');
   const current = store();
   const block = current.runtime.block;
   if (block === null || block.status !== 'paused') return;
@@ -235,7 +247,7 @@ export async function resumeBlock(): Promise<void> {
 
 export async function finishBlock(): Promise<void> {
   const now = Date.now();
-  await reconcile(now, 'tick');
+  await reconcile(now, 'action');
   const current = store();
   const block = current.runtime.block;
   if (block === null) return;
@@ -272,7 +284,7 @@ export async function rateBlock(blockId: string, rating: Rating | null): Promise
 
 export async function startBreak(durationMin: number | null): Promise<void> {
   const now = Date.now();
-  await reconcile(now, 'tick');
+  await reconcile(now, 'action');
   const current = store();
   const sessionId = current.runtime.sessionId;
   if (sessionId === null) return;
@@ -293,13 +305,13 @@ export async function startBreak(durationMin: number | null): Promise<void> {
 
 export async function endBreak(endedAt?: number): Promise<void> {
   const now = endedAt ?? Date.now();
-  await reconcile(now, 'tick');
+  await reconcile(now, 'action');
   await finishBreak(now, endedAt === undefined);
 }
 
 export async function finishSession(): Promise<void> {
   const now = Date.now();
-  await reconcile(now, 'tick');
+  await reconcile(now, 'action');
   const current = store();
   const id = current.runtime.sessionId;
   if (id === null) return;
@@ -311,7 +323,7 @@ export async function finishSession(): Promise<void> {
 
 export async function startAnotherBlock(): Promise<void> {
   const now = Date.now();
-  await reconcile(now, 'tick');
+  await reconcile(now, 'action');
   const blocks = store().blocks;
   const last = blocks.length > 0 ? blocks[blocks.length - 1] : undefined;
   const durationMin =
@@ -321,7 +333,7 @@ export async function startAnotherBlock(): Promise<void> {
 
 export async function startAnotherSession(): Promise<void> {
   const now = Date.now();
-  await reconcile(now, 'tick');
+  await reconcile(now, 'action');
   await startBlock({
     durationMin: store().prefs.lastDurationMin,
     label: '',
@@ -331,7 +343,7 @@ export async function startAnotherSession(): Promise<void> {
 
 export async function leaveSummary(tab: 'focus' | 'insights'): Promise<void> {
   const now = Date.now();
-  await reconcile(now, 'tick');
+  await reconcile(now, 'action');
   store().setFlow({ kind: 'idle' });
   useUiStore.getState().setTab(tab);
   await flushPersist();
@@ -340,7 +352,7 @@ export async function leaveSummary(tab: 'focus' | 'insights'): Promise<void> {
 
 export async function updateLabel(text: string): Promise<void> {
   const now = Date.now();
-  await reconcile(now, 'tick');
+  await reconcile(now, 'action');
   const current = store();
   const sessionId = current.runtime.sessionId;
   if (sessionId === null) return;
