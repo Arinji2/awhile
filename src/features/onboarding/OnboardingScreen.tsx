@@ -12,6 +12,7 @@ import { TOKENS } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
 import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -23,6 +24,7 @@ const THEMES: readonly { key: ThemeChoice; label: string }[] = [
   { key: 'dark', label: 'Dark' },
   { key: 'colorful', label: 'Colorful' },
 ];
+const THEME_ROWS = [THEMES.slice(0, 2), THEMES.slice(2, 4)];
 
 function Swatches({ choice }: { choice: ThemeChoice }) {
   const tokens = TOKENS[choice === 'system' ? 'light' : choice];
@@ -104,37 +106,49 @@ export function OnboardingScreen() {
           </View>
         </View>
 
-        <View style={{ width }} className="gap-6 px-6 pt-10">
+        <View style={{ width }} className="flex-1 gap-6 px-6 pb-8 pt-10">
           <Text variant="label" color={t.accent}>
             awhile
           </Text>
           <View className="gap-4">
             <Text variant="title">Pick a look.</Text>
-            <View className="flex-row flex-wrap gap-3">
-              {THEMES.map((item) => {
-                const selected = prefs.theme === item.key;
-                return (
-                  <PressableScale
-                    key={item.key}
-                    haptic
-                    accessibilityRole="radio"
-                    accessibilityLabel={item.label}
-                    accessibilityState={{ selected }}
-                    onPress={() => useAppStore.getState().patchPrefs({ theme: item.key })}
-                    style={{
-                      backgroundColor: selected ? t.accentSoft : t.surface,
-                      borderColor: selected ? t.accent : t.border,
-                    }}
-                    className="w-[46%] items-center gap-2 rounded-2xl border px-3 py-4">
-                    <Swatches choice={item.key} />
-                    <Text variant="meta" color={selected ? t.accent : t.text}>
-                      {item.label}
-                    </Text>
-                  </PressableScale>
-                );
-              })}
+            <Text variant="body" color={t.textSecondary}>
+              Choose how Awhile feels. You can change it any time in Settings.
+            </Text>
+            <View className="gap-3">
+              {THEME_ROWS.map((row, rowIndex) => (
+                <View key={rowIndex} className="flex-row gap-3">
+                  {row.map((item) => {
+                    const selected = prefs.theme === item.key;
+                    return (
+                      <PressableScale
+                        key={item.key}
+                        haptic
+                        accessibilityRole="radio"
+                        accessibilityLabel={item.label}
+                        accessibilityState={{ selected }}
+                        onPress={() => useAppStore.getState().patchPrefs({ theme: item.key })}
+                        style={{
+                          backgroundColor: selected ? t.accentSoft : t.surface,
+                          borderColor: selected ? t.accent : t.border,
+                          borderWidth: 1,
+                        }}
+                        className="h-28 flex-1 items-center justify-center gap-2 rounded-2xl px-3 py-4">
+                        {selected ? <Icon name="check" size={16} color={t.accent} /> : null}
+                        <Swatches choice={item.key} />
+                        <Text variant="meta" color={selected ? t.accent : t.text}>
+                          {item.label}
+                        </Text>
+                      </PressableScale>
+                    );
+                  })}
+                </View>
+              ))}
             </View>
           </View>
+          <Text variant="meta" color={t.textSecondary} className="mt-auto text-center">
+            Awhile stays on this device. No account, no monitoring.
+          </Text>
         </View>
       </Animated.ScrollView>
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 
 import { EXTENSION_MAX_OPTIONS_MIN } from '@/core/constants';
@@ -86,6 +87,7 @@ function ActionRow({
 
 export function SettingsScreen() {
   const { t } = useTheme();
+  const insets = useSafeAreaInsets();
   const prefs = usePrefs();
   const flow = useFlow();
   const { open, close } = useSheet();
@@ -179,7 +181,10 @@ export function SettingsScreen() {
 
   return (
     <>
-      <Screen scroll edges={['top']} contentContainerStyle={{ paddingBottom: 32 }}>
+      <Screen
+        scroll
+        edges={['top']}
+        contentContainerStyle={{ paddingBottom: 64 + insets.bottom + 24 }}>
         <View className="gap-2 py-4">
           <Text variant="title">Settings</Text>
           {alertDenied ? (

@@ -126,7 +126,9 @@ export function HomeScreen() {
             </Text>
 
             <View className="gap-4">
-              <Text variant="title">What would you like to focus on?</Text>
+              <Text variant="title" style={{ fontSize: 25, letterSpacing: -0.3 }}>
+                What would you like to focus on?
+              </Text>
               <TextInput
                 value={draftLabel}
                 onChangeText={setDraftLabel}
@@ -213,7 +215,7 @@ export function HomeScreen() {
             backgroundColor: t.background,
             paddingHorizontal: 20,
             paddingTop: 8,
-            paddingBottom: keyboard > 0 ? keyboard + 8 : 12,
+            paddingBottom: keyboard > 0 ? keyboard + 16 : 16,
           }}>
           <Button label="Start focus" onPress={start} />
         </View>

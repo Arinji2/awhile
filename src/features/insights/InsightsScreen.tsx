@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MS } from '@/core/constants';
 import { formatDuration } from '@/core/format';
@@ -46,6 +47,7 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export function InsightsScreen() {
   const { t } = useTheme();
+  const insets = useSafeAreaInsets();
   const blocks = useBlocks();
   const sessions = useSessions();
   const [now, setNow] = useState(0);
@@ -81,7 +83,10 @@ export function InsightsScreen() {
   };
 
   return (
-    <Screen scroll edges={['top']} contentContainerStyle={{ paddingBottom: 32 }}>
+    <Screen
+      scroll
+      edges={['top']}
+      contentContainerStyle={{ paddingBottom: 64 + insets.bottom + 24 }}>
       <View className="gap-6 py-4">
         <Text variant="title">Insights</Text>
 
