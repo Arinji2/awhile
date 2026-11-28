@@ -211,10 +211,10 @@ function IntroHero() {
 
   return (
     <View
-      className="w-full items-center justify-center rounded-xl border px-3 py-4"
+      className="w-full items-center justify-center rounded-2xl border px-4 py-6"
       style={{
-        backgroundColor: t.surfaceLow,
-        borderColor: withAlpha('#BFC9C3', 0.55),
+        backgroundColor: t.isDark ? t.surfaceLow : t.surfaceLowest,
+        borderColor: withAlpha('#BFC9C3', 0.45),
         overflow: 'hidden',
       }}>
       <View style={{ width: 300, height: 148, alignItems: 'center', justifyContent: 'center' }}>
@@ -228,12 +228,12 @@ function IntroHero() {
               <Stop
                 offset="0"
                 stopColor={t.secondaryContainer}
-                stopOpacity={t.isDark ? 0.18 : 0.24}
+                stopOpacity={t.isDark ? 0.14 : 0.18}
               />
               <Stop offset="1" stopColor={t.secondaryContainer} stopOpacity={0} />
             </RadialGradient>
             <RadialGradient id="intro-aura-pine">
-              <Stop offset="0" stopColor={t.brandPine} stopOpacity={t.isDark ? 0.14 : 0.16} />
+              <Stop offset="0" stopColor={t.brandPine} stopOpacity={t.isDark ? 0.12 : 0.13} />
               <Stop offset="1" stopColor={t.brandPine} stopOpacity={0} />
             </RadialGradient>
           </Defs>
@@ -254,8 +254,8 @@ function IntroHero() {
               strokeDasharray="4 6"
               fill="none"
             />
-            <Circle cx={193} cy={31} r={5} fill={t.brandApricot} />
-            <Circle cx={107} cy={117} r={3.8} fill={t.accent} />
+            <Circle cx={193} cy={31} r={5} fill={withAlpha(t.brandApricot, 0.78)} />
+            <Circle cx={107} cy={117} r={3.8} fill={withAlpha(t.accent, 0.72)} />
           </Svg>
         </Animated.View>
 
@@ -292,12 +292,17 @@ function IntroHero() {
             />
             <Path
               d="M178 74A28 28 0 1 1 163 49.2"
-              stroke={t.accent}
+              stroke={withAlpha(t.accent, 0.82)}
               strokeWidth={4.5}
               strokeLinecap="round"
               fill="none"
             />
-            <AnimatedCircle cx={171} cy={54} fill={t.brandApricot} animatedProps={sparkProps} />
+            <AnimatedCircle
+              cx={171}
+              cy={54}
+              fill={withAlpha(t.brandApricot, 0.82)}
+              animatedProps={sparkProps}
+            />
           </Svg>
         </Animated.View>
 
@@ -321,16 +326,16 @@ function IntroHero() {
           icon="activity"
           position={{ top: 14, left: 6 }}
           delay={0}
-          background={t.secondaryContainer}
-          color={t.onSecondaryContainer}
+          background={t.isDark ? t.secondaryContainer : withAlpha('#FD844A', 0.32)}
+          color={t.isDark ? t.onSecondaryContainer : '#6A2600'}
         />
         <HeroBadge
           label="No mid-alarm"
           icon="bell-off"
           position={{ bottom: 16, right: 4 }}
           delay={900}
-          background={t.surfaceVariant}
-          color={t.accent}
+          background={withAlpha(t.surfaceVariant, 0.82)}
+          color={withAlpha(t.accent, 0.86)}
         />
         <HeroBadge
           label="100% local"
@@ -803,10 +808,10 @@ export function OnboardingScreen() {
             contentContainerStyle={{
               flexGrow: 1,
               paddingHorizontal: 24,
-              paddingTop: 28,
-              paddingBottom: 24,
+              paddingTop: 36,
+              paddingBottom: 32,
             }}>
-            <View className="gap-4">
+            <View className="gap-5">
               <Animated.View entering={enter(40)} className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-2.5">
                   <BrandMark size={26} />
@@ -814,9 +819,15 @@ export function OnboardingScreen() {
                 </View>
                 <View
                   className="h-7 flex-row items-center gap-1.5 rounded-full px-3"
-                  style={{ backgroundColor: t.accentSoft }}>
-                  <Icon name="activity" size={14} color={t.accentSecondary} />
-                  <Text variant="micro" color={t.accentSecondary}>
+                  style={{
+                    backgroundColor: t.isDark ? t.secondaryContainer : withAlpha('#FD844A', 0.24),
+                  }}>
+                  <Icon
+                    name="activity"
+                    size={14}
+                    color={t.isDark ? t.accentSecondary : '#6A2600'}
+                  />
+                  <Text variant="micro" color={t.isDark ? t.accentSecondary : '#6A2600'}>
                     Focus timer
                   </Text>
                 </View>
@@ -826,7 +837,7 @@ export function OnboardingScreen() {
                 <IntroHero />
               </Animated.View>
 
-              <Animated.View entering={enter(180)} className="gap-1">
+              <Animated.View entering={enter(180)} className="gap-2">
                 <Text variant="title">Focus now. Stay a little longer.</Text>
                 <Text
                   variant="body"
