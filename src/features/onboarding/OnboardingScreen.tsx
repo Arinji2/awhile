@@ -58,30 +58,62 @@ function HeroGraphic() {
   const reduced = useReducedMotionPref();
   const breathe = useSharedValue(1);
   const float = useSharedValue(0);
+  const orbit = useSharedValue(0);
 
   useEffect(() => {
     if (reduced) {
       cancelAnimation(breathe);
       cancelAnimation(float);
+      cancelAnimation(orbit);
       breathe.value = 1;
       float.value = 0;
+      orbit.value = 0;
       return;
     }
-    const easing = Easing.inOut(Easing.sin);
-    breathe.value = withRepeat(withTiming(1.03, { duration: 1600, easing }), -1, true);
-    float.value = withRepeat(withTiming(5, { duration: 1900, easing }), -1, true);
+    const ease = Easing.inOut(Easing.sin);
+    breathe.value = withRepeat(withTiming(1.03, { duration: 1600, easing: ease }), -1, true);
+    float.value = withRepeat(withTiming(5, { duration: 1900, easing: ease }), -1, true);
+    orbit.value = withRepeat(withTiming(360, { duration: 24000, easing: Easing.linear }), -1);
     return () => {
       cancelAnimation(breathe);
       cancelAnimation(float);
+      cancelAnimation(orbit);
     };
-  }, [reduced, breathe, float]);
+  }, [reduced, breathe, float, orbit]);
 
   const ringStyle = useAnimatedStyle(() => ({ transform: [{ scale: breathe.value }] }));
   const plusStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -float.value }] }));
   const shieldStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }] }));
+  const orbitStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${orbit.value}deg` }] }));
 
   return (
-    <View style={{ width: 200, height: 130, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 210, height: 138, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          orbitStyle,
+          {
+            position: 'absolute',
+            width: 166,
+            height: 166,
+            borderRadius: 83,
+            borderWidth: 1,
+            borderColor: t.border,
+          },
+        ]}>
+        <View
+          style={{
+            position: 'absolute',
+            top: -3,
+            left: 80,
+            width: 6,
+            height: 6,
+            borderRadius: 3,
+            backgroundColor: t.accent,
+          }}
+        />
+      </Animated.View>
+
       <Animated.View
         style={[
           ringStyle,
@@ -98,6 +130,7 @@ function HeroGraphic() {
         ]}>
         <Icon name="clock" size={42} color={t.accent} />
       </Animated.View>
+
       <Animated.View
         style={[
           plusStyle,
@@ -117,6 +150,24 @@ function HeroGraphic() {
         ]}>
         <Icon name="plus-circle" size={20} color={t.accent} />
       </Animated.View>
+
+      <View
+        style={{
+          position: 'absolute',
+          top: 48,
+          right: 0,
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          backgroundColor: t.accentSoft,
+          borderColor: t.accent,
+          borderWidth: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        <Icon name="shuffle" size={17} color={t.accent} />
+      </View>
+
       <Animated.View
         style={[
           shieldStyle,
@@ -136,7 +187,8 @@ function HeroGraphic() {
         ]}>
         <Icon name="shield" size={19} color={t.textSecondary} />
       </Animated.View>
-      <View style={{ position: 'absolute', top: 4, left: 14 }}>
+
+      <View style={{ position: 'absolute', top: 2, left: 12 }}>
         <Icon name="star" size={14} color={t.accent} />
       </View>
     </View>
@@ -156,6 +208,25 @@ function FlowStep({ icon, title, caption }: { icon: IconName; title: string; cap
         {title}
       </Text>
       <Text variant="micro" color={t.textSecondary} className="text-center" numberOfLines={2}>
+        {caption}
+      </Text>
+    </View>
+  );
+}
+
+function GuardCard({ icon, title, caption }: { icon: IconName; title: string; caption: string }) {
+  const { t } = useTheme();
+  return (
+    <View
+      className="min-h-16 flex-1 gap-1 rounded-2xl p-2"
+      style={{ backgroundColor: t.surface, borderColor: t.border, borderWidth: 1 }}>
+      <View className="flex-row items-center gap-1">
+        <Icon name={icon} size={14} color={t.accent} />
+        <Text variant="meta" numberOfLines={1}>
+          {title}
+        </Text>
+      </View>
+      <Text variant="micro" color={t.textSecondary} numberOfLines={2}>
         {caption}
       </Text>
     </View>
@@ -273,14 +344,14 @@ export function OnboardingScreen() {
           <Animated.View entering={enter(120)} className="gap-2">
             <Text variant="heading">Focus now. A little longer later.</Text>
             <Text variant="meta" color={t.textSecondary}>
-              Awhile is a personal timer. Pick a time, and extra minutes slip in quietly while you
-              focus — so you can keep going when you&apos;re in the flow.
+              Awhile is a personal timer. Each block secretly picks a random amount of extra time —
+              you can&apos;t see it, and nothing happens at your planned end.
             </Text>
             <Text variant="meta" color={t.textSecondary}>
-              No alert at your planned end. You&apos;ll see the total when the block finishes.
+              Only the final total is revealed when the block finishes.
             </Text>
           </Animated.View>
-          <Animated.View entering={enter(180)} className="mt-auto gap-2">
+          <Animated.View entering={enter(180)} className="gap-2">
             <Text variant="micro" uppercase color={t.textSecondary}>
               How it works
             </Text>
@@ -289,21 +360,22 @@ export function OnboardingScreen() {
               <View className="pt-3">
                 <Icon name="chevron-right" size={14} color={t.border} />
               </View>
-              <FlowStep icon="plus-circle" title="Extra slips in" caption="Quietly, bit by bit" />
+              <FlowStep icon="shuffle" title="Random & hidden" caption="Never the same twice" />
               <View className="pt-3">
                 <Icon name="chevron-right" size={14} color={t.border} />
               </View>
               <FlowStep icon="check" title="See the total" caption="At the end" />
             </View>
           </Animated.View>
-          <Animated.View
-            entering={enter(240)}
-            className="flex-row items-center gap-2 rounded-2xl p-3"
-            style={{ backgroundColor: t.surfaceSubtle }}>
-            <Icon name="shield" size={17} color={t.accent} />
-            <Text variant="meta" color={t.textSecondary} numberOfLines={2}>
-              Private by default. No account, no monitoring.
+          <Animated.View entering={enter(240)} className="gap-2">
+            <Text variant="micro" uppercase color={t.textSecondary}>
+              Guardrails
             </Text>
+            <View className="flex-row gap-2">
+              <GuardCard icon="shield" title="Capped" caption="A firm max per level" />
+              <GuardCard icon="heart" title="Adapts" caption="Learns from your ratings" />
+              <GuardCard icon="lock" title="Private" caption="Stays on this device" />
+            </View>
           </Animated.View>
         </View>
 
