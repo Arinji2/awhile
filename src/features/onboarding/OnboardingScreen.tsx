@@ -1,41 +1,41 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
-  Easing,
-  Extrapolation,
-  FadeInDown,
-  cancelAnimation,
-  interpolate,
-  useAnimatedProps,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-  type SharedValue,
+    Easing,
+    Extrapolation,
+    FadeInDown,
+    cancelAnimation,
+    interpolate,
+    useAnimatedProps,
+    useAnimatedScrollHandler,
+    useAnimatedStyle,
+    useSharedValue,
+    withDelay,
+    withRepeat,
+    withTiming,
+    type SharedValue,
 } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
 import Svg, {
-  Circle,
-  Defs,
-  Line,
-  LinearGradient,
-  Path,
-  RadialGradient,
-  Stop,
-  Text as SvgText,
+    Circle,
+    Defs,
+    Line,
+    LinearGradient,
+    Path,
+    RadialGradient,
+    Rect,
+    Stop,
+    Text as SvgText,
 } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ThemeChoice } from '@/core/types';
 import { ensurePermission } from '@/services/notifications';
 import { usePrefs } from '@/store/selectors';
-import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
+import { useAppStore } from '@/store/useAppStore';
+import { useTheme } from '@/theme/ThemeProvider';
 import { TOKENS } from '@/theme/tokens';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
-import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { PressableScale } from '@/ui/PressableScale';
@@ -101,7 +101,6 @@ function HeroBadge({
   color,
   iconColor,
   outline = false,
-  fontSize = 11,
 }: {
   label: string;
   icon: IconName;
@@ -111,8 +110,8 @@ function HeroBadge({
   color: string;
   iconColor?: string;
   outline?: boolean;
-  fontSize?: number;
 }) {
+  const { t } = useTheme();
   const reduced = useReducedMotionPref();
   const float = useSharedValue(0);
 
@@ -124,7 +123,7 @@ function HeroBadge({
     }
     float.value = withDelay(
       delay,
-      withRepeat(withTiming(5, { duration: 3200, easing: Easing.inOut(Easing.sin) }), -1, true)
+      withRepeat(withTiming(5, { duration: 3400, easing: Easing.inOut(Easing.sin) }), -1, true)
     );
     return () => cancelAnimation(float);
   }, [reduced, float, delay]);
@@ -138,15 +137,15 @@ function HeroBadge({
         {
           position: 'absolute',
           ...position,
-          height: 26,
-          borderRadius: 13,
+          height: 28,
+          borderRadius: 14,
           backgroundColor: background,
           borderWidth: outline ? 1 : 0,
-          borderColor: withAlpha('#BFC9C3', 0.55),
-          paddingHorizontal: 10,
+          borderColor: withAlpha(t.outlineVariant, 0.55),
+          paddingHorizontal: 11,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 4,
+          gap: 5,
         },
       ]}>
       <Icon name={icon} size={13} color={iconColor ?? color} />
@@ -154,7 +153,7 @@ function HeroBadge({
         variant="label"
         color={color}
         numberOfLines={1}
-        style={{ fontSize, letterSpacing: 0, fontWeight: '600' }}>
+        style={{ fontSize: 11, letterSpacing: 0, fontWeight: '600' }}>
         {label}
       </Text>
     </Animated.View>
@@ -189,7 +188,7 @@ function IntroHero() {
       true
     );
     spark.value = withRepeat(
-      withTiming(1.3, { duration: 2400, easing: Easing.inOut(Easing.sin) }),
+      withTiming(1.28, { duration: 2400, easing: Easing.inOut(Easing.sin) }),
       -1,
       true
     );
@@ -211,51 +210,47 @@ function IntroHero() {
 
   return (
     <View
-      className="w-full items-center justify-center rounded-2xl border px-4 py-6"
+      className="w-full items-center justify-center rounded-3xl border px-4 py-6"
       style={{
         backgroundColor: t.isDark ? t.surfaceLow : t.surfaceLowest,
-        borderColor: withAlpha('#BFC9C3', 0.45),
+        borderColor: withAlpha(t.outlineVariant, 0.55),
         overflow: 'hidden',
       }}>
-      <View style={{ width: 300, height: 148, alignItems: 'center', justifyContent: 'center' }}>
-        <Svg
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-          viewBox="0 0 300 148"
-          preserveAspectRatio="none">
-          <Defs>
-            <RadialGradient id="intro-aura-apricot">
-              <Stop
-                offset="0"
-                stopColor={t.secondaryContainer}
-                stopOpacity={t.isDark ? 0.14 : 0.18}
-              />
-              <Stop offset="1" stopColor={t.secondaryContainer} stopOpacity={0} />
-            </RadialGradient>
-            <RadialGradient id="intro-aura-pine">
-              <Stop offset="0" stopColor={t.brandPine} stopOpacity={t.isDark ? 0.12 : 0.13} />
-              <Stop offset="1" stopColor={t.brandPine} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Circle cx={250} cy={10} r={96} fill="url(#intro-aura-apricot)" />
-          <Circle cx={20} cy={140} r={96} fill="url(#intro-aura-pine)" />
-        </Svg>
+      <Svg
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+        viewBox="0 0 320 180"
+        preserveAspectRatio="none">
+        <Defs>
+          <RadialGradient id="intro-aura-apricot">
+            <Stop offset="0" stopColor={t.secondaryContainer} stopOpacity={t.isDark ? 0.16 : 0.2} />
+            <Stop offset="1" stopColor={t.secondaryContainer} stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id="intro-aura-pine">
+            <Stop offset="0" stopColor={t.brandPine} stopOpacity={t.isDark ? 0.14 : 0.14} />
+            <Stop offset="1" stopColor={t.brandPine} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={280} cy={18} r={112} fill="url(#intro-aura-apricot)" />
+        <Circle cx={30} cy={165} r={112} fill="url(#intro-aura-pine)" />
+      </Svg>
 
+      <View style={{ width: 312, height: 156, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View
           pointerEvents="none"
-          style={[orbitStyle, { position: 'absolute', left: 0, top: 0, width: 300, height: 148 }]}>
-          <Svg width={300} height={148} viewBox="0 0 300 148" fill="none">
+          style={[orbitStyle, { position: 'absolute', left: 0, top: 0, width: 312, height: 156 }]}>
+          <Svg width={312} height={156} viewBox="0 0 312 156" fill="none">
             <Circle
-              cx={150}
-              cy={74}
-              r={61}
+              cx={156}
+              cy={78}
+              r={63}
               stroke={t.outlineVariant}
               strokeWidth={1.4}
               strokeDasharray="4 6"
               fill="none"
             />
-            <Circle cx={193} cy={31} r={5} fill={withAlpha(t.brandApricot, 0.78)} />
-            <Circle cx={107} cy={117} r={3.8} fill={withAlpha(t.accent, 0.72)} />
+            <Circle cx={200} cy={34} r={5} fill={withAlpha(t.brandApricot, 0.85)} />
+            <Circle cx={112} cy={122} r={3.8} fill={withAlpha(t.accent, 0.78)} />
           </Svg>
         </Animated.View>
 
@@ -263,14 +258,14 @@ function IntroHero() {
           pointerEvents="none"
           style={[
             reverseStyle,
-            { position: 'absolute', left: 0, top: 0, width: 300, height: 148 },
+            { position: 'absolute', left: 0, top: 0, width: 312, height: 156 },
           ]}>
-          <Svg width={300} height={148} viewBox="0 0 300 148" fill="none">
+          <Svg width={312} height={156} viewBox="0 0 312 156" fill="none">
             <Circle
-              cx={150}
-              cy={74}
-              r={47}
-              stroke={withAlpha('#BFC9C3', 0.55)}
+              cx={156}
+              cy={78}
+              r={49}
+              stroke={withAlpha(t.outlineVariant, 0.55)}
               strokeWidth={1.3}
               strokeDasharray="9 7"
               fill="none"
@@ -280,37 +275,37 @@ function IntroHero() {
 
         <Animated.View
           pointerEvents="none"
-          style={[coreStyle, { position: 'absolute', left: 0, top: 0, width: 300, height: 148 }]}>
-          <Svg width={300} height={148} viewBox="0 0 300 148" fill="none">
+          style={[coreStyle, { position: 'absolute', left: 0, top: 0, width: 312, height: 156 }]}>
+          <Svg width={312} height={156} viewBox="0 0 312 156" fill="none">
             <Circle
-              cx={150}
-              cy={74}
+              cx={156}
+              cy={78}
               r={36}
               fill={t.surfaceLowest}
-              stroke={withAlpha('#BFC9C3', 0.55)}
+              stroke={withAlpha(t.outlineVariant, 0.6)}
               strokeWidth={1.5}
             />
             <Path
-              d="M178 74A28 28 0 1 1 163 49.2"
-              stroke={withAlpha(t.accent, 0.82)}
+              d="M184 78A28 28 0 1 1 169 53.2"
+              stroke={withAlpha(t.accent, 0.9)}
               strokeWidth={4.5}
               strokeLinecap="round"
               fill="none"
             />
             <AnimatedCircle
-              cx={171}
-              cy={54}
-              fill={withAlpha(t.brandApricot, 0.82)}
+              cx={177}
+              cy={58}
+              fill={withAlpha(t.brandApricot, 0.9)}
               animatedProps={sparkProps}
             />
           </Svg>
         </Animated.View>
 
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Svg width={300} height={148} viewBox="0 0 300 148" fill="none">
+          <Svg width={312} height={156} viewBox="0 0 312 156" fill="none">
             <SvgText
-              x={150}
-              y={79}
+              x={156}
+              y={83}
               textAnchor="middle"
               fill={t.text}
               fontFamily="Spline Sans Mono"
@@ -322,33 +317,103 @@ function IntroHero() {
         </View>
 
         <HeroBadge
-          label="Silent flow"
-          icon="activity"
-          position={{ top: 14, left: 6 }}
+          label="Easy start"
+          icon="compass"
+          position={{ top: 10, left: 4 }}
           delay={0}
-          background={t.isDark ? t.secondaryContainer : withAlpha('#FD844A', 0.32)}
+          background={t.isDark ? t.secondaryContainer : withAlpha('#FD844A', 0.28)}
           color={t.isDark ? t.onSecondaryContainer : '#6A2600'}
         />
         <HeroBadge
-          label="No mid-alarm"
-          icon="bell-off"
-          position={{ bottom: 16, right: 4 }}
-          delay={900}
-          background={withAlpha(t.surfaceVariant, 0.82)}
-          color={withAlpha(t.accent, 0.86)}
+          label="Quiet flow"
+          icon="trending-up"
+          position={{ bottom: 12, right: 4 }}
+          delay={950}
+          background={withAlpha(t.surfaceVariant, 0.9)}
+          color={t.accent}
         />
         <HeroBadge
           label="100% local"
           icon="lock"
-          position={{ bottom: 16, left: 10 }}
-          delay={1700}
+          position={{ bottom: 12, left: 4 }}
+          delay={1750}
           background={t.surfaceLowest}
           color={t.text}
           iconColor={t.accent}
           outline
-          fontSize={10.5}
         />
       </View>
+    </View>
+  );
+}
+
+function HowItWorksCard() {
+  const { t } = useTheme();
+  const steps = [
+    {
+      icon: 'clock' as const,
+      value: '25:00',
+      caption: 'Pick a start',
+      bg: t.surfaceLow,
+      border: withAlpha(t.outlineVariant, 0.55),
+      color: t.text,
+      iconColor: t.accent,
+    },
+    {
+      icon: 'trending-up' as const,
+      value: '+? min',
+      caption: 'Quietly added',
+      bg: t.isDark ? t.surfaceLow : withAlpha('#FD844A', 0.14),
+      border: withAlpha(t.accentSecondary, 0.35),
+      color: t.accentSecondary,
+      iconColor: t.accentSecondary,
+    },
+    {
+      icon: 'star' as const,
+      value: '32:00',
+      caption: 'Revealed later',
+      bg: t.isDark ? t.surfaceLow : t.surfaceVariant,
+      border: withAlpha(t.accent, 0.35),
+      color: t.accent,
+      iconColor: t.accent,
+    },
+  ];
+
+  return (
+    <View
+      className="gap-4 rounded-3xl border p-5"
+      style={{ backgroundColor: t.surface, borderColor: withAlpha(t.outlineVariant, 0.55) }}>
+      <View className="flex-row items-center justify-between">
+        <Text variant="micro" uppercase color={t.accent}>
+          How a block works
+        </Text>
+        <Text variant="meta" color={t.textSecondary}>
+          Sometimes +0m
+        </Text>
+      </View>
+
+      <View className="flex-row gap-2.5">
+        {steps.map((step) => (
+          <View
+            key={step.caption}
+            className="flex-1 items-center gap-1.5 rounded-2xl border px-2 py-3"
+            style={{ backgroundColor: step.bg, borderColor: step.border }}>
+            <Icon name={step.icon} size={17} color={step.iconColor} />
+            <Text variant="mono" color={step.color}>
+              {step.value}
+            </Text>
+            <Text variant="micro" color={t.textSecondary} numberOfLines={1}>
+              {step.caption}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      <Text variant="meta" color={t.textSecondary} style={{ lineHeight: 19 }}>
+        You commit to a comfortable duration—no intimidating timer ahead of time. While you work,
+        Awhile gently adds a little extra (or keeps it at zero) and reveals the real total only
+        after you finish.
+      </Text>
     </View>
   );
 }
@@ -368,7 +433,7 @@ function FocusWaveCard() {
       return;
     }
     dash.value = withTiming(0, { duration: 1800, easing: Easing.out(Easing.cubic) });
-    progress.value = withRepeat(withTiming(1, { duration: 5500, easing: Easing.linear }), -1);
+    progress.value = withRepeat(withTiming(1, { duration: 5800, easing: Easing.linear }), -1);
     return () => {
       cancelAnimation(dash);
       cancelAnimation(progress);
@@ -377,64 +442,83 @@ function FocusWaveCard() {
 
   const waveProps = useAnimatedProps(() => ({ strokeDashoffset: dash.value }));
   const travellerProps = useAnimatedProps(() => ({
-    cx: interpolate(progress.value, [0, 0.45, 0.78, 1], [10, 130, 232, 290], Extrapolation.CLAMP),
-    cy: interpolate(progress.value, [0, 0.45, 0.78, 1], [52, 22, 16, 44], Extrapolation.CLAMP),
+    cx: interpolate(
+      progress.value,
+      [0, 0.21, 0.43, 0.62, 0.8, 0.91, 1],
+      [10, 68, 130, 185, 236, 266, 290],
+      Extrapolation.CLAMP
+    ),
+    cy: interpolate(
+      progress.value,
+      [0, 0.21, 0.43, 0.62, 0.8, 0.91, 1],
+      [62, 46, 28, 27, 16, 19, 38],
+      Extrapolation.CLAMP
+    ),
   }));
 
   return (
     <View
-      className="gap-2.5 rounded-xl border p-3.5"
-      style={{ backgroundColor: t.surface, borderColor: withAlpha('#BFC9C3', 0.55) }}>
+      className="gap-3.5 rounded-3xl border p-5"
+      style={{ backgroundColor: t.surface, borderColor: withAlpha(t.outlineVariant, 0.55) }}>
       <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-1.5">
+        <View className="flex-row items-center gap-2">
           <Icon name="activity" size={16} color={t.accent} />
-          <Text variant="micro" color={t.accent}>
-            The science of flow
+          <Text variant="micro" uppercase color={t.accent}>
+            How human focus moves
           </Text>
         </View>
         <Text variant="meta" color={t.textSecondary}>
-          Paced to attention
+          Flow &amp; momentum
         </Text>
       </View>
 
       <View
-        className="rounded-xl px-2.5 pb-1.5 pt-2.5"
+        className="rounded-2xl px-3 pb-2.5 pt-3"
         style={{
           backgroundColor: t.surfaceLow,
-          borderColor: withAlpha('#BFC9C3', 0.55),
+          borderColor: withAlpha(t.outlineVariant, 0.45),
           borderWidth: 1,
         }}>
-        <Svg viewBox="0 0 300 74" style={{ width: '100%', height: 74 }} fill="none">
+        <Svg viewBox="0 0 300 92" style={{ width: '100%', height: 92 }} fill="none">
           <Defs>
             <LinearGradient id="flowArea" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#246A54" stopOpacity={0.24} />
-              <Stop offset="1" stopColor="#246A54" stopOpacity={0} />
+              <Stop offset="0" stopColor={t.brandPine} stopOpacity={0.26} />
+              <Stop offset="1" stopColor={t.brandPine} stopOpacity={0} />
             </LinearGradient>
           </Defs>
           <Line
             x1={8}
-            y1={54}
+            y1={64}
             x2={292}
-            y2={54}
-            stroke={withAlpha('#BFC9C3', 0.55)}
+            y2={64}
+            stroke={withAlpha(t.outlineVariant, 0.5)}
             strokeWidth={1}
             strokeDasharray="3 4"
           />
           <Line
-            x1={150}
-            y1={8}
-            x2={150}
-            y2={56}
-            stroke={withAlpha('#BFC9C3', 0.55)}
+            x1={130}
+            y1={10}
+            x2={130}
+            y2={66}
+            stroke={withAlpha(t.outlineVariant, 0.4)}
+            strokeWidth={1}
+            strokeDasharray="2 4"
+          />
+          <Line
+            x1={236}
+            y1={10}
+            x2={236}
+            y2={66}
+            stroke={withAlpha(t.brandApricot, 0.3)}
             strokeWidth={1}
             strokeDasharray="2 4"
           />
           <Path
-            d="M 10 52 C 55 50, 75 26, 130 22 C 175 18, 200 32, 232 16 C 258 4, 276 28, 290 44 L 290 54 L 10 54 Z"
+            d="M 10 62 C 52 60, 82 32, 130 28 C 172 24, 198 34, 236 16 C 258 8, 276 24, 290 38 L 290 64 L 10 64 Z"
             fill="url(#flowArea)"
           />
           <AnimatedPath
-            d="M 10 52 C 55 50, 75 26, 130 22 C 175 18, 200 32, 232 16 C 258 4, 276 28, 290 44"
+            d="M 10 62 C 52 60, 82 32, 130 28 C 172 24, 198 34, 236 16 C 258 8, 276 24, 290 38"
             stroke={t.accent}
             strokeWidth={2.6}
             strokeLinecap="round"
@@ -442,21 +526,21 @@ function FocusWaveCard() {
             fill="none"
             animatedProps={waveProps}
           />
-          <Circle cx={10} cy={52} r={3.5} fill={t.surface} stroke={t.accent} strokeWidth={2} />
-          <Circle cx={148} cy={21} r={4} fill={t.surface} stroke={t.accent} strokeWidth={2} />
+          <Circle cx={10} cy={62} r={3.5} fill={t.surface} stroke={t.accent} strokeWidth={2} />
+          <Circle cx={130} cy={28} r={4} fill={t.surface} stroke={t.accent} strokeWidth={2} />
           <Circle
-            cx={244}
-            cy={12}
+            cx={236}
+            cy={16}
             r={4.5}
             fill={t.surface}
             stroke={t.brandApricot}
             strokeWidth={2.2}
           />
-          <Circle cx={290} cy={44} r={3.5} fill={t.accent} />
+          <Circle cx={290} cy={38} r={3.5} fill={t.accent} />
           <AnimatedCircle r={4.5} fill={t.brandApricot} animatedProps={travellerProps} />
           <SvgText
             x={10}
-            y={69}
+            y={82}
             textAnchor="start"
             fill={t.textSecondary}
             fontSize={9.5}
@@ -464,8 +548,8 @@ function FocusWaveCard() {
             Settle in
           </SvgText>
           <SvgText
-            x={148}
-            y={69}
+            x={130}
+            y={82}
             textAnchor="middle"
             fill={t.accent}
             fontSize={9.5}
@@ -473,138 +557,197 @@ function FocusWaveCard() {
             Deep flow
           </SvgText>
           <SvgText
-            x={244}
-            y={69}
+            x={236}
+            y={82}
             textAnchor="middle"
             fill={t.accentSecondary}
             fontSize={9.5}
             fontWeight="600">
-            Momentum peak
+            Final surge
           </SvgText>
         </Svg>
       </View>
 
-      <Text variant="meta" color={t.textSecondary}>
-        Starting easy lowers procrastination; gently carrying momentum past your comfort zone builds
-        real endurance.
+      <Text variant="meta" color={t.textSecondary} style={{ lineHeight: 19 }}>
+        The hardest part of focus is starting. Once your brain settles into flow—and feels the
+        finish line drawing near—motivation naturally climbs, making extra focus feel effortless.
       </Text>
     </View>
   );
 }
 
-const OUTCOME_LABELS = ['Sometimes +0m', 'Quiet stretch', 'Deep push', 'Revealed at end'];
-
-function OutcomeCard() {
+function BurnoutWaveCard() {
   const { t } = useTheme();
   const reduced = useReducedMotionPref();
-  const [active, setActive] = useState(0);
-  const rotation = useSharedValue(0);
-  const scale = useSharedValue(1);
-
-  useEffect(() => {
-    if (reduced) return undefined;
-    const interval = setInterval(() => setActive((index) => (index + 1) % 4), 1700);
-    return () => clearInterval(interval);
-  }, [reduced]);
+  const dash = useSharedValue(reduced ? 0 : 380);
+  const progress = useSharedValue(0);
+  const pulse = useSharedValue(0.35);
 
   useEffect(() => {
     if (reduced) {
-      cancelAnimation(rotation);
-      cancelAnimation(scale);
-      rotation.value = 0;
-      scale.value = 1;
+      cancelAnimation(dash);
+      cancelAnimation(progress);
+      cancelAnimation(pulse);
+      dash.value = 0;
+      progress.value = 0;
+      pulse.value = 0.45;
       return;
     }
-    rotation.value = withRepeat(
-      withSequence(
-        withTiming(18, { duration: 420 }),
-        withTiming(-10, { duration: 294 }),
-        withTiming(0, { duration: 336 }),
-        withTiming(0, { duration: 2100 })
-      ),
-      -1
-    );
-    scale.value = withRepeat(
-      withSequence(
-        withTiming(1.12, { duration: 420 }),
-        withTiming(1.05, { duration: 294 }),
-        withTiming(1, { duration: 336 }),
-        withTiming(1, { duration: 2100 })
-      ),
-      -1
+    dash.value = withTiming(0, { duration: 1900, easing: Easing.out(Easing.cubic) });
+    progress.value = withRepeat(withTiming(1, { duration: 6400, easing: Easing.linear }), -1);
+    pulse.value = withRepeat(
+      withTiming(0.75, { duration: 2800, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true
     );
     return () => {
-      cancelAnimation(rotation);
-      cancelAnimation(scale);
+      cancelAnimation(dash);
+      cancelAnimation(progress);
+      cancelAnimation(pulse);
     };
-  }, [reduced, rotation, scale]);
+  }, [reduced, dash, progress, pulse]);
 
-  const diceStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${rotation.value}deg` }, { scale: scale.value }],
+  const waveProps = useAnimatedProps(() => ({ strokeDashoffset: dash.value }));
+  const thresholdProps = useAnimatedProps(() => ({ strokeOpacity: pulse.value }));
+  const travellerProps = useAnimatedProps(() => ({
+    cx: interpolate(
+      progress.value,
+      [0, 0.23, 0.46, 0.6, 0.75, 0.88, 1],
+      [10, 75, 140, 179, 220, 256, 290],
+      Extrapolation.CLAMP
+    ),
+    cy: interpolate(
+      progress.value,
+      [0, 0.23, 0.46, 0.6, 0.75, 0.88, 1],
+      [58, 42, 28, 41, 54, 44.5, 32],
+      Extrapolation.CLAMP
+    ),
   }));
-
-  const tiles = [
-    { value: '+0m', caption: 'On time', color: t.text },
-    { value: '+?m', caption: 'Light', color: t.accent },
-    { value: '+?m', caption: 'Stretch', color: t.accentSecondary },
-    { value: '', caption: 'Reveal', color: t.textSecondary },
-  ];
 
   return (
     <View
-      className="gap-2.5 rounded-xl border p-3.5"
-      style={{ backgroundColor: t.surface, borderColor: withAlpha('#BFC9C3', 0.55) }}>
+      className="gap-3.5 rounded-3xl border p-5"
+      style={{ backgroundColor: t.surface, borderColor: withAlpha(t.outlineVariant, 0.55) }}>
       <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-1.5">
-          <Animated.View style={diceStyle}>
-            <Icon name="activity" size={16} color={t.accentSecondary} />
-          </Animated.View>
-          <Text variant="micro" color={t.accentSecondary}>
-            Unpredictable by design
+        <View className="flex-row items-center gap-2">
+          <Icon name="heart" size={16} color={t.accentSecondary} />
+          <Text variant="micro" uppercase color={t.accentSecondary}>
+            Burnout &amp; mental recovery
           </Text>
         </View>
-        <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: t.accentSoft }}>
-          <Text variant="mono" color={t.accentSecondary}>
-            {OUTCOME_LABELS[active]}
-          </Text>
-        </View>
+        <Text variant="meta" color={t.textSecondary}>
+          Protected rhythm
+        </Text>
       </View>
 
-      <View className="flex-row gap-1.5">
-        {tiles.map((tile, index) => {
-          const highlighted = active === index;
-          return (
-            <View
-              key={tile.caption}
-              className="h-[54px] flex-1 items-center justify-end gap-1 rounded-xl border p-2"
-              style={{
-                backgroundColor: highlighted ? t.surfaceVariant : t.surfaceLow,
-                borderColor: highlighted
-                  ? index === 2
-                    ? t.accentSecondary
-                    : t.accent
-                  : withAlpha('#BFC9C3', 0.55),
-                opacity: highlighted ? 1 : 0.78,
-                transform: [{ translateY: highlighted ? -3 : 0 }],
-              }}>
-              {index === 3 ? (
-                <Icon name="check-circle" size={14} color={tile.color} />
-              ) : (
-                <Text variant="mono" color={tile.color}>
-                  {tile.value}
-                </Text>
-              )}
-              <Text variant="micro" color={t.textSecondary} numberOfLines={1}>
-                {tile.caption}
-              </Text>
-            </View>
-          );
-        })}
+      <View
+        className="rounded-2xl px-3 pb-2.5 pt-3"
+        style={{
+          backgroundColor: t.surfaceLow,
+          borderColor: withAlpha(t.outlineVariant, 0.45),
+          borderWidth: 1,
+        }}>
+        <Svg viewBox="0 0 300 92" style={{ width: '100%', height: 92 }} fill="none">
+          <Defs>
+            <LinearGradient id="burnoutArea" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={t.brandApricot} stopOpacity={0.22} />
+              <Stop offset="1" stopColor={t.brandApricot} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+
+          {/* Soft overload zone above the fatigue threshold */}
+          <Rect
+            x={8}
+            y={8}
+            width={284}
+            height={20}
+            rx={6}
+            fill={withAlpha(t.danger, t.isDark ? 0.12 : 0.08)}
+          />
+          <SvgText x={14} y={21} textAnchor="start" fill={t.danger} fontSize={8.5} fontWeight="600">
+            Fatigue zone
+          </SvgText>
+
+          {/* Pulsing threshold line */}
+          <AnimatedPath
+            d="M 8 28 L 292 28"
+            stroke={t.danger}
+            strokeWidth={1.3}
+            strokeDasharray="4 4"
+            fill="none"
+            animatedProps={thresholdProps}
+          />
+
+          {/* Faded unguarded overload path */}
+          <Path
+            d="M 140 28 C 175 14, 225 11, 286 17"
+            stroke={withAlpha(t.danger, 0.35)}
+            strokeWidth={1.5}
+            strokeDasharray="3 4"
+            fill="none"
+          />
+
+          {/* Sustainable curve with rest & recovery */}
+          <Path
+            d="M 10 58 C 55 56, 95 28, 140 28 C 168 28, 190 54, 220 54 C 246 54, 266 36, 290 32 L 290 64 L 10 64 Z"
+            fill="url(#burnoutArea)"
+          />
+          <AnimatedPath
+            d="M 10 58 C 55 56, 95 28, 140 28 C 168 28, 190 54, 220 54 C 246 54, 266 36, 290 32"
+            stroke={t.accentSecondary}
+            strokeWidth={2.6}
+            strokeLinecap="round"
+            strokeDasharray={380}
+            fill="none"
+            animatedProps={waveProps}
+          />
+
+          <Circle cx={140} cy={28} r={4} fill={t.surface} stroke={t.danger} strokeWidth={2} />
+          <Circle cx={220} cy={54} r={4} fill={t.surface} stroke={t.accent} strokeWidth={2} />
+          <AnimatedCircle r={4.5} fill={t.accent} animatedProps={travellerProps} />
+
+          <SvgText
+            x={10}
+            y={82}
+            textAnchor="start"
+            fill={t.textSecondary}
+            fontSize={9.5}
+            fontWeight="600">
+            Sustained
+          </SvgText>
+          <SvgText
+            x={140}
+            y={82}
+            textAnchor="middle"
+            fill={t.danger}
+            fontSize={9.5}
+            fontWeight="600">
+            Eases off
+          </SvgText>
+          <SvgText
+            x={220}
+            y={82}
+            textAnchor="middle"
+            fill={t.accent}
+            fontSize={9.5}
+            fontWeight="600">
+            Rest
+          </SvgText>
+          <SvgText
+            x={290}
+            y={82}
+            textAnchor="end"
+            fill={t.textSecondary}
+            fontSize={9.5}
+            fontWeight="600">
+            Fresh
+          </SvgText>
+        </Svg>
       </View>
 
-      <Text variant="meta" color={t.textSecondary}>
-        Every block rolls fresh—sometimes nothing is added at all. Because you never know when it
-        ends, you stop clock-watching.
+      <Text variant="meta" color={t.textSecondary} style={{ lineHeight: 19 }}>
+        Pushing without breaks drains focus fast. Awhile watches for heavy stretches and how blocks
+        feel—automatically dialing back and suggesting rest before burnout hits.
       </Text>
     </View>
   );
@@ -663,38 +806,6 @@ function EqualizerBars() {
           ]}
         />
       ))}
-    </View>
-  );
-}
-
-function GuardRailCard({
-  icon,
-  label,
-  caption,
-  color,
-  children,
-}: {
-  icon: IconName;
-  label: string;
-  caption: string;
-  color: string;
-  children: ReactNode;
-}) {
-  const { t } = useTheme();
-  return (
-    <View
-      className="flex-1 gap-1.5 rounded-xl border p-3"
-      style={{ backgroundColor: t.surfaceLow, borderColor: withAlpha('#BFC9C3', 0.55) }}>
-      <View className="flex-row items-center justify-between">
-        <Icon name={icon} size={17} color={color} />
-        <Text variant="label" color={color}>
-          {label}
-        </Text>
-      </View>
-      <Text variant="label" color={t.text}>
-        {caption}
-      </Text>
-      {children}
     </View>
   );
 }
@@ -763,7 +874,7 @@ export function OnboardingScreen() {
   const scrollX = useSharedValue(0);
   const currentPage = useSharedValue(0);
 
-  const enter = (delay: number) => (reduced ? undefined : FadeInDown.delay(delay).duration(300));
+  const enter = (delay: number) => (reduced ? undefined : FadeInDown.delay(delay).duration(320));
 
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -808,10 +919,10 @@ export function OnboardingScreen() {
             contentContainerStyle={{
               flexGrow: 1,
               paddingHorizontal: 24,
-              paddingTop: 36,
-              paddingBottom: 32,
+              paddingTop: 32,
+              paddingBottom: 36,
             }}>
-            <View className="gap-5">
+            <View className="gap-7">
               <Animated.View entering={enter(40)} className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-2.5">
                   <BrandMark size={26} />
@@ -824,7 +935,7 @@ export function OnboardingScreen() {
                   }}>
                   <Icon
                     name="activity"
-                    size={14}
+                    size={13}
                     color={t.isDark ? t.accentSecondary : '#6A2600'}
                   />
                   <Text variant="micro" color={t.isDark ? t.accentSecondary : '#6A2600'}>
@@ -833,35 +944,46 @@ export function OnboardingScreen() {
                 </View>
               </Animated.View>
 
-              <Animated.View entering={enter(110)}>
+              <Animated.View entering={enter(100)}>
                 <IntroHero />
               </Animated.View>
 
-              <Animated.View entering={enter(180)} className="gap-2">
+              <Animated.View entering={enter(160)} className="gap-2.5">
                 <Text variant="title">Focus now. Stay a little longer.</Text>
-                <Text
-                  variant="body"
-                  color={t.textSecondary}
-                  style={{ fontSize: 13.5, lineHeight: 19 }}>
-                  Designed around human psychology—Awhile protects your focus when it deepens, with
-                  no jarring alarms along the way.
+                <Text variant="body" color={t.textSecondary} style={{ lineHeight: 22 }}>
+                  Built on human psychology—Awhile gently stretches your momentum once you&apos;re
+                  in the zone, with hard limits and full rest protection.
                 </Text>
               </Animated.View>
 
-              <Animated.View entering={enter(250)}>
+              <Animated.View entering={enter(220)}>
+                <HowItWorksCard />
+              </Animated.View>
+
+              <Animated.View entering={enter(280)}>
                 <FocusWaveCard />
               </Animated.View>
 
-              <Animated.View entering={enter(320)}>
-                <OutcomeCard />
+              <Animated.View entering={enter(340)}>
+                <BurnoutWaveCard />
               </Animated.View>
 
-              <Animated.View entering={enter(320)} className="flex-row gap-2.5">
-                <GuardRailCard
-                  icon="shield"
-                  label="Capped"
-                  caption="Hard stops & max"
-                  color={t.accent}>
+              <Animated.View entering={enter(380)} className="flex-row gap-3">
+                <View
+                  className="flex-1 gap-2 rounded-2xl border p-4"
+                  style={{
+                    backgroundColor: t.surfaceLow,
+                    borderColor: withAlpha(t.outlineVariant, 0.55),
+                  }}>
+                  <View className="flex-row items-center justify-between">
+                    <Icon name="shield" size={17} color={t.accent} />
+                    <Text variant="micro" color={t.accent}>
+                      Capped
+                    </Text>
+                  </View>
+                  <Text variant="label" color={t.text}>
+                    Firm limits &amp; hard stops
+                  </Text>
                   <View className="flex-row gap-1 pt-0.5">
                     <View
                       className="h-1.5 flex-1 rounded-full"
@@ -876,14 +998,25 @@ export function OnboardingScreen() {
                       style={{ backgroundColor: t.outlineVariant }}
                     />
                   </View>
-                </GuardRailCard>
-                <GuardRailCard
-                  icon="heart"
-                  label="Burnout guard"
-                  caption="Adapts & eases off"
-                  color={t.accentSecondary}>
+                </View>
+
+                <View
+                  className="flex-1 gap-2 rounded-2xl border p-4"
+                  style={{
+                    backgroundColor: t.surfaceLow,
+                    borderColor: withAlpha(t.outlineVariant, 0.55),
+                  }}>
+                  <View className="flex-row items-center justify-between">
+                    <Icon name="sliders" size={17} color={t.accentSecondary} />
+                    <Text variant="micro" color={t.accentSecondary}>
+                      Adapts
+                    </Text>
+                  </View>
+                  <Text variant="label" color={t.text}>
+                    Learns your pace
+                  </Text>
                   <EqualizerBars />
-                </GuardRailCard>
+                </View>
               </Animated.View>
             </View>
           </ScrollView>
@@ -899,7 +1032,7 @@ export function OnboardingScreen() {
               paddingTop: 40,
               paddingBottom: 24,
             }}>
-            <View className="gap-5">
+            <View className="gap-6">
               <Animated.View entering={enter(0)} className="flex-row items-start justify-between">
                 <View className="gap-1">
                   <Text variant="title">Pick a look.</Text>
@@ -1018,7 +1151,7 @@ export function OnboardingScreen() {
           ))}
         </View>
         {page === 0 ? (
-          <Button label="Continue" icon="arrow-right" onPress={() => goTo(1)} />
+          <Button label="Continue" onPress={() => goTo(1)} />
         ) : (
           <Button
             label="Start my first block"
