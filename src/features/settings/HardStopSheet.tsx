@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import { formatClockTime } from '@/core/time';
 import type { HardStop } from '@/core/types';
@@ -7,7 +7,6 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { PressableScale } from '@/ui/PressableScale';
-import { Stepper } from '@/ui/Stepper';
 import { Text } from '@/ui/Text';
 
 const OPTIONS: readonly { value: HardStop['mode']; label: string }[] = [
@@ -21,19 +20,50 @@ interface HardStopSheetProps {
   onApply: (hardStop: HardStop) => void;
 }
 
+const clamp = (value: number, min: number, max: number): number =>
+  Math.max(min, Math.min(max, value));
+
+const parseValue = (text: string, min: number, max: number, fallback: number): number => {
+  const parsed = Number.parseInt(text, 10);
+  return Number.isFinite(parsed) ? clamp(parsed, min, max) : fallback;
+};
+
 export function HardStopSheet({ hardStop, onApply }: HardStopSheetProps) {
   const { t } = useTheme();
   const initial = hardStop.mode === 'time' ? hardStop.minutesOfDay : 18 * 60;
   const [mode, setMode] = useState<HardStop['mode']>(hardStop.mode);
-  const [hours, setHours] = useState(Math.floor(initial / 60));
-  const [minutes, setMinutes] = useState(Math.min(55, Math.round((initial % 60) / 5) * 5));
+  const [hourText, setHourText] = useState(String(Math.floor(initial / 60)));
+  const [minuteText, setMinuteText] = useState(String(initial % 60));
+
+  const commit = () => {
+    const hours = parseValue(hourText, 0, 23, 18);
+    const minutes = parseValue(minuteText, 0, 59, 0);
+    setHourText(String(hours));
+    setMinuteText(String(minutes));
+    return hours * 60 + minutes;
+  };
 
   const apply = () => {
-    const next: HardStop =
-      mode === 'time'
-        ? { mode: 'time', minutesOfDay: Math.min(1439, hours * 60 + (minutes % 60)) }
-        : { mode };
+    const minutesOfDay = commit();
+    const next: HardStop = mode === 'time' ? { mode: 'time', minutesOfDay } : { mode };
     onApply(next);
+  };
+
+  const preview =
+    mode === 'time'
+      ? formatClockTime(parseValue(hourText, 0, 23, 18) * 60 + parseValue(minuteText, 0, 59, 0))
+      : null;
+
+  const inputStyle = {
+    width: 72,
+    height: 64,
+    borderRadius: 16,
+    backgroundColor: t.surface,
+    color: t.text,
+    fontSize: 30,
+    fontWeight: '500' as const,
+    fontVariant: ['tabular-nums' as const],
+    textAlign: 'center' as const,
   };
 
   return (
@@ -62,29 +92,38 @@ export function HardStopSheet({ hardStop, onApply }: HardStopSheetProps) {
       })}
 
       {mode === 'time' ? (
-        <View className="gap-4 rounded-2xl p-4" style={{ backgroundColor: t.surfaceSubtle }}>
-          <Text variant="heading" numeric color={t.accent}>
-            {formatClockTime(Math.min(1439, hours * 60 + (minutes % 60)))}
+        <View className="gap-3 rounded-2xl p-4" style={{ backgroundColor: t.surfaceSubtle }}>
+          <Text variant="micro" uppercase color={t.textSecondary}>
+            Stop at
           </Text>
-          <Stepper
-            value={hours}
-            onChange={setHours}
-            min={0}
-            max={23}
-            formatValue={(value) => `${value} h`}
-            decreaseLabel="Decrease hour"
-            increaseLabel="Increase hour"
-          />
-          <Stepper
-            value={minutes % 60}
-            onChange={(value) => setMinutes(value)}
-            min={0}
-            max={55}
-            step={5}
-            formatValue={(value) => `${String(value).padStart(2, '0')} min`}
-            decreaseLabel="Decrease minutes"
-            increaseLabel="Increase minutes"
-          />
+          <View className="flex-row items-center justify-center gap-3">
+            <TextInput
+              value={hourText}
+              onChangeText={setHourText}
+              onBlur={commit}
+              keyboardType="number-pad"
+              maxLength={2}
+              selectTextOnFocus
+              accessibilityLabel="Stop hour"
+              style={inputStyle}
+            />
+            <Text variant="heading">:</Text>
+            <TextInput
+              value={minuteText}
+              onChangeText={setMinuteText}
+              onBlur={commit}
+              keyboardType="number-pad"
+              maxLength={2}
+              selectTextOnFocus
+              accessibilityLabel="Stop minute"
+              style={inputStyle}
+            />
+          </View>
+          {preview ? (
+            <Text variant="meta" color={t.textSecondary} className="text-center">
+              {preview}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 

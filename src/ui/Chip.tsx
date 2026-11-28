@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import type { ViewStyle } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -33,33 +34,34 @@ export function Chip({ label, selected, onPress, disabled = false }: ChipProps) 
       : withTiming(selected ? 1 : 0, { duration: DUR.fast });
   }, [selected, reduced, progress]);
 
-  const animatedStyle = useAnimatedStyle(() => ({
+  const fillStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progress.value, [0, 1], [t.surfaceSubtle, t.accent]),
     borderColor: interpolateColor(progress.value, [0, 1], [t.border, t.accent]),
   }));
 
   const checkStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
+    width: progress.value * 15,
+    marginRight: progress.value * 4,
     transform: [{ scale: 0.6 + progress.value * 0.4 }],
   }));
 
   return (
-    <Animated.View style={[animatedStyle, { borderWidth: 1, borderRadius: 999 }]}>
-      <PressableScale
-        haptic
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ selected, disabled }}
-        disabled={disabled}
-        onPress={onPress}
-        className="h-12 flex-row items-center justify-center gap-1 rounded-full px-4">
-        <Animated.View style={checkStyle}>
-          <Icon name="check" size={15} color={t.onAccent} />
-        </Animated.View>
-        <Text variant="label" color={selected ? t.onAccent : t.text}>
-          {label}
-        </Text>
-      </PressableScale>
-    </Animated.View>
+    <PressableScale
+      haptic
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[fillStyle as ViewStyle, { borderWidth: 1, borderRadius: 999 }]}
+      className="h-12 flex-row items-center justify-center rounded-full px-4">
+      <Animated.View style={[checkStyle, { overflow: 'hidden', alignItems: 'center' }]}>
+        <Icon name="check" size={15} color={t.onAccent} />
+      </Animated.View>
+      <Text variant="label" color={selected ? t.onAccent : t.text}>
+        {label}
+      </Text>
+    </PressableScale>
   );
 }

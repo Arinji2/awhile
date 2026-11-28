@@ -128,7 +128,7 @@ export function HistoryList({ now }: { now: number }) {
             {isOpen ? (
               <View className="mt-3 gap-2 border-t pt-3" style={{ borderTopColor: t.border }}>
                 {sessionBlocks.map((block) => (
-                  <Text key={block.id} variant="meta" color={t.textSecondary}>
+                  <Text key={block.id} variant="meta" color={t.textSecondary} numberOfLines={3}>
                     {formatDuration(block.plannedMs)} planned · {formatDuration(block.activeMs)}{' '}
                     tracked
                     {block.activeMs > block.plannedMs

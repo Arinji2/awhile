@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, {
   Easing,
@@ -38,7 +38,8 @@ export function TimerRing({
   const { t } = useTheme();
   const reduced = useReducedMotionPref();
   const isExternal = typeof progress !== 'number';
-  const internal = useSharedValue(0);
+  const internal = useSharedValue(typeof progress === 'number' ? progress : 0);
+  const initialized = useRef(false);
   const stroke = Math.min(8, Math.max(6, size * 0.03));
   const pad = stroke * 1.6 + 2;
   const outer = size + pad * 2;
@@ -49,11 +50,16 @@ export function TimerRing({
 
   const haloOpacity = useSharedValue(0);
   const arcOpacity = useSharedValue(1);
-  const completeMix = useSharedValue(phase === 'complete' ? 1 : 0);
+  const completeMix = useSharedValue(0);
 
   useEffect(() => {
     if (isExternal) return;
     const target = typeof progress === 'number' ? progress : 0;
+    if (!initialized.current) {
+      initialized.current = true;
+      internal.value = target;
+      return;
+    }
     internal.value = reduced
       ? target
       : withTiming(target, { duration: animationMs, easing: Easing.linear });

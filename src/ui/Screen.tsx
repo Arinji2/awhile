@@ -4,10 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme/ThemeProvider';
 
+type ScreenEdge = 'top' | 'bottom';
+
 interface ScreenProps {
   children: ReactNode;
   scroll?: boolean;
   padded?: boolean;
+  edges?: ScreenEdge[];
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
   keyboardShouldPersistTaps?: 'always' | 'never' | 'handled';
@@ -17,6 +20,7 @@ export function Screen({
   children,
   scroll = false,
   padded = true,
+  edges = ['top', 'bottom'],
   style,
   contentContainerStyle,
   keyboardShouldPersistTaps = 'handled',
@@ -26,8 +30,8 @@ export function Screen({
   const containerStyle: StyleProp<ViewStyle> = [
     {
       backgroundColor: t.background,
-      paddingTop: insets.top,
-      paddingBottom: insets.bottom,
+      paddingTop: edges.includes('top') ? insets.top : 0,
+      paddingBottom: edges.includes('bottom') ? insets.bottom : 0,
     },
     style,
   ];

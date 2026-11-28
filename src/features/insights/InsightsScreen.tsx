@@ -34,10 +34,10 @@ function Row({ label, value }: { label: string; value: string }) {
   const { t } = useTheme();
   return (
     <View className="flex-row items-baseline justify-between gap-4 py-2">
-      <Text variant="meta" color={t.textSecondary}>
+      <Text variant="meta" color={t.textSecondary} numberOfLines={2} style={{ flexShrink: 1 }}>
         {label}
       </Text>
-      <Text variant="label" numeric>
+      <Text variant="label" numeric numberOfLines={1} style={{ flexShrink: 0 }}>
         {value}
       </Text>
     </View>
@@ -81,7 +81,7 @@ export function InsightsScreen() {
   };
 
   return (
-    <Screen scroll contentContainerStyle={{ paddingBottom: 32 }}>
+    <Screen scroll edges={['top']} contentContainerStyle={{ paddingBottom: 32 }}>
       <View className="gap-6 py-4">
         <Text variant="title">Insights</Text>
 

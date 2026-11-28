@@ -26,10 +26,10 @@ export function RecordsCard({ blocks, daily }: RecordsCardProps) {
       <Text variant="label">Personal reference</Text>
       {rows.map((row) => (
         <View key={row.label} className="flex-row items-center justify-between gap-4">
-          <Text variant="meta" color={t.textSecondary}>
+          <Text variant="meta" color={t.textSecondary} numberOfLines={2} style={{ flexShrink: 1 }}>
             {row.label}
           </Text>
-          <Text variant="label" numeric>
+          <Text variant="label" numeric numberOfLines={1} style={{ flexShrink: 0 }}>
             {row.value}
           </Text>
         </View>

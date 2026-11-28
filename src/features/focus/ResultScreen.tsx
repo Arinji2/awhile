@@ -146,10 +146,11 @@ export function ResultScreen() {
           </View>
         ) : null}
 
-        <View className="gap-3">
+        <View className="gap-2">
           <Button
             label="Take a break"
             variant="secondary"
+            style={{ height: 48 }}
             onPress={() => {
               beforeNext();
               open('break', { onSelect: (minutes) => void startBreak(minutes) });
@@ -158,6 +159,7 @@ export function ResultScreen() {
           <Button
             label={`Another ${Math.round(block.plannedMs / MS.minute)} min block`}
             variant="secondary"
+            style={{ height: 48 }}
             onPress={() => {
               beforeNext();
               void startAnotherBlock();
@@ -166,6 +168,7 @@ export function ResultScreen() {
           <Button
             label="Finish session"
             variant="secondary"
+            style={{ height: 48 }}
             onPress={() => {
               beforeNext();
               void finishSession();

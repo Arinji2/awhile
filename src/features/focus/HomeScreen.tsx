@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -16,6 +16,7 @@ import { useBlocks, usePrefs, useSessions } from '@/store/selectors';
 import { useSheet } from '@/store/sheetStore';
 import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
+import { EASE_OUT } from '@/theme/motion';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
@@ -35,19 +36,23 @@ export function HomeScreen() {
   const prefs = usePrefs();
   const blocks = useBlocks();
   const sessions = useSessions();
+  const { width, height } = useWindowDimensions();
   const draftLabel = useUiStore((state) => state.draftLabel);
   const duration = useUiStore((state) => state.draftDurationMin);
   const setDraftLabel = useUiStore((state) => state.setDraftLabel);
   const setDraftDuration = useUiStore((state) => state.setDraftDuration);
   const keyboard = useKeyboardHeight();
   const { open } = useSheet();
-  const [now, setNow] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const pulse = useSharedValue(0);
+  const sweep = useSharedValue(0);
   const firstRender = useRef(true);
 
+  const ringSize = Math.min(width * 0.62, height * 0.3);
+
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setNow(Date.now()));
-    return () => cancelAnimationFrame(frame);
+    const interval = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -60,16 +65,19 @@ export function HomeScreen() {
       : withSequence(withTiming(1, { duration: 70 }), withTiming(0, { duration: 70 }));
   }, [duration, reduced, pulse]);
 
+  useEffect(() => {
+    sweep.value = reduced ? 0.75 : withTiming(0.75, { duration: 400, easing: EASE_OUT });
+  }, [duration, ringSize, reduced, sweep]);
+
   const pulseStyle = useAnimatedStyle(() => ({
     opacity: 1 - pulse.value * 0.2,
     transform: [{ scale: 1 + pulse.value * 0.04 }],
   }));
 
   const extensionSublabel = prefs.extensionEnabled ? 'Surprise on' : 'Surprise off';
-  const ringSize = 232;
 
   const todayMs = useMemo(
-    () => (now === 0 ? 0 : (dailySummaries(blocks, sessions).get(dayKey(now))?.focusMs ?? 0)),
+    () => dailySummaries(blocks, sessions).get(dayKey(now))?.focusMs ?? 0,
     [blocks, sessions, now]
   );
 
@@ -88,102 +96,121 @@ export function HomeScreen() {
     });
   };
 
+  const customSelected = !DURATION_PRESETS_MIN.some((minutes) => minutes === duration);
+
   return (
-    <Screen scroll contentContainerStyle={{ paddingBottom: keyboard > 0 ? keyboard + 16 : 16 }}>
-      <View className="gap-6 pb-4">
-        <Text
-          variant="label"
-          className="text-[22px]"
-          style={{ letterSpacing: -0.5, color: t.text }}
-          accessibilityRole="header">
-          awhile
-        </Text>
+    <Screen padded={false} edges={['top']}>
+      <View className="flex-1">
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingHorizontal: 20,
+            paddingTop: 8,
+            paddingBottom: keyboard > 0 ? keyboard + 12 : 12,
+          }}>
+          <View className="gap-5 pb-3">
+            <Text
+              variant="label"
+              className="text-[22px]"
+              style={{ letterSpacing: -0.5, color: t.text }}
+              accessibilityRole="header">
+              awhile
+            </Text>
 
-        <View className="gap-4">
-          <Text variant="title">What would you like to focus on?</Text>
-          <TextInput
-            value={draftLabel}
-            onChangeText={setDraftLabel}
-            placeholder="Biology, project work…"
-            placeholderTextColor={t.textSecondary}
-            maxLength={LABEL_MAX_LENGTH}
-            returnKeyType="done"
-            accessibilityLabel="Focus label"
-            style={{ backgroundColor: t.surfaceSubtle, color: t.text }}
-            className="h-[52px] rounded-2xl px-4 text-base"
-          />
-        </View>
-
-        <View className="items-center py-2">
-          <TimerRing
-            size={ringSize}
-            progress={0}
-            phase="idle"
-            accessibilityLabel={`Planned time ${formatClock(duration * MS.minute)}`}>
-            <PressableScale
-              haptic
-              accessibilityRole="button"
-              accessibilityLabel={`Change duration, ${formatClock(duration * MS.minute)}`}
-              onPress={openCustomDuration}
-              style={{ padding: 12, width: '100%' }}>
-              <Animated.View style={[pulseStyle, { width: '100%' }]}>
-                <TimerText value={formatClock(duration * MS.minute)} size={ringSize} />
-              </Animated.View>
-            </PressableScale>
-          </TimerRing>
-        </View>
-
-        <View className="flex-row flex-wrap gap-2">
-          {DURATION_PRESETS_MIN.map((minutes) => (
-            <Chip
-              key={minutes}
-              label={String(minutes)}
-              selected={duration === minutes}
-              onPress={() => setDraftDuration(minutes)}
-            />
-          ))}
-          <Chip
-            label={
-              DURATION_PRESETS_MIN.some((minutes) => minutes === duration)
-                ? 'Custom'
-                : `${duration} min`
-            }
-            selected={!DURATION_PRESETS_MIN.some((minutes) => minutes === duration)}
-            onPress={openCustomDuration}
-          />
-        </View>
-
-        <View className="gap-1">
-          <View className="flex-row items-center gap-2">
-            <View className="flex-1">
-              <ToggleRow
-                label="Surprise Extension"
-                sublabel={extensionSublabel}
-                value={prefs.extensionEnabled}
-                onValueChange={(value) =>
-                  useAppStore.getState().patchPrefs({ extensionEnabled: value })
-                }
+            <View className="gap-4">
+              <Text variant="title">What would you like to focus on?</Text>
+              <TextInput
+                value={draftLabel}
+                onChangeText={setDraftLabel}
+                placeholder="Biology, project work…"
+                placeholderTextColor={t.textSecondary}
+                maxLength={LABEL_MAX_LENGTH}
+                returnKeyType="done"
+                accessibilityLabel="Focus label"
+                style={{ backgroundColor: t.surfaceSubtle, color: t.text }}
+                className="h-[52px] rounded-2xl px-4 text-base"
               />
             </View>
-            <PressableScale
-              haptic
-              accessibilityRole="button"
-              accessibilityLabel="About Surprise Extension"
-              hitSlop={12}
-              onPress={() => open('extensionInfo', {})}
-              className="h-12 w-12 items-center justify-center rounded-full">
-              <Icon name="info" size={20} color={t.textSecondary} />
-            </PressableScale>
+
+            <View className="items-center py-1">
+              <TimerRing
+                size={ringSize}
+                progress={sweep}
+                phase="idle"
+                accessibilityLabel={`Planned time ${formatClock(duration * MS.minute)}`}>
+                <PressableScale
+                  haptic
+                  accessibilityRole="button"
+                  accessibilityLabel={`Change duration, ${formatClock(duration * MS.minute)}`}
+                  onPress={openCustomDuration}
+                  style={{ padding: 12, width: '100%' }}>
+                  <Animated.View style={[pulseStyle, { width: '100%' }]}>
+                    <TimerText value={formatClock(duration * MS.minute)} size={ringSize} />
+                  </Animated.View>
+                </PressableScale>
+              </TimerRing>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+              {DURATION_PRESETS_MIN.map((minutes) => (
+                <Chip
+                  key={minutes}
+                  label={String(minutes)}
+                  selected={duration === minutes}
+                  onPress={() => setDraftDuration(minutes)}
+                />
+              ))}
+              <Chip
+                label={customSelected ? `${duration} min` : 'Custom'}
+                selected={customSelected}
+                onPress={openCustomDuration}
+              />
+            </ScrollView>
+
+            <View className="flex-row items-center gap-2">
+              <View className="flex-1">
+                <ToggleRow
+                  label="Surprise Extension"
+                  sublabel={extensionSublabel}
+                  value={prefs.extensionEnabled}
+                  onValueChange={(value) =>
+                    useAppStore.getState().patchPrefs({ extensionEnabled: value })
+                  }
+                />
+              </View>
+              <PressableScale
+                haptic
+                accessibilityRole="button"
+                accessibilityLabel="About Surprise Extension"
+                hitSlop={12}
+                onPress={() => open('extensionInfo', {})}
+                className="h-12 w-12 items-center justify-center rounded-full">
+                <Icon name="info" size={20} color={t.textSecondary} />
+              </PressableScale>
+            </View>
+
+            {todayMs > 0 ? (
+              <Text variant="meta" className="text-center">
+                Today · {formatDuration(todayMs)} tracked
+              </Text>
+            ) : null}
           </View>
+        </ScrollView>
+
+        <View
+          style={{
+            backgroundColor: t.background,
+            paddingHorizontal: 20,
+            paddingTop: 8,
+            paddingBottom: keyboard > 0 ? keyboard + 8 : 12,
+          }}>
+          <Button label="Start focus" onPress={start} />
         </View>
-
-        <Button label="Start focus" onPress={start} />
-
-        {todayMs > 0 ? (
-          <Text variant="meta" className="text-center">
-            Today · {formatDuration(todayMs)} tracked
-          </Text>
-        ) : null}
       </View>
     </Screen>
   );

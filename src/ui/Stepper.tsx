@@ -92,7 +92,13 @@ export function Stepper({
         className="h-12 w-12 items-center justify-center rounded-full">
         <Icon name="minus" size={20} color={t.text} />
       </PressableScale>
-      <Text variant="heading" numeric className="min-w-24 text-center">
+      <Text
+        variant="heading"
+        numeric
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        style={{ width: 96, textAlign: 'center', fontVariant: ['tabular-nums'] }}>
         {formatValue(value)}
       </Text>
       <PressableScale

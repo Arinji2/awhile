@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import Constants from 'expo-constants';
 
@@ -21,6 +21,7 @@ import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Segmented, type SegmentedOption } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
+import { Toast } from '@/ui/Toast';
 import { ToggleRow } from '@/ui/ToggleRow';
 
 const THEMES: readonly SegmentedOption<ThemeChoice>[] = [
@@ -88,9 +89,15 @@ export function SettingsScreen() {
   const prefs = usePrefs();
   const flow = useFlow();
   const { open, close } = useSheet();
-  const [notice, setNotice] = useState<{ message: string; tone: 'info' | 'warn' } | null>(null);
+  const [notice, setNotice] = useState<{
+    message: string;
+    tone: 'info' | 'warn';
+    visible: boolean;
+  } | null>(null);
   const [alertDenied, setAlertDenied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const hideToast = useCallback(() => setNotice(null), []);
 
   useEffect(
     () => () => {
@@ -100,9 +107,12 @@ export function SettingsScreen() {
   );
 
   const showNotice = (message: string, tone: 'info' | 'warn' = 'info') => {
-    setNotice({ message, tone });
+    setNotice({ message, tone, visible: true });
     if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setNotice(null), 2000);
+    timer.current = setTimeout(
+      () => setNotice((current) => (current === null ? null : { ...current, visible: false })),
+      2000
+    );
   };
 
   const patch = useAppStore.getState().patchPrefs;
@@ -168,153 +178,166 @@ export function SettingsScreen() {
   };
 
   return (
-    <Screen scroll contentContainerStyle={{ paddingBottom: 32 }}>
-      <View className="gap-2 py-4">
-        <Text variant="title">Settings</Text>
-        {notice ? <Banner message={notice.message} tone={notice.tone} /> : null}
-        {alertDenied ? (
-          <Banner
-            tone="warn"
-            message="Alerts are off. Allow notifications in system settings to receive them."
-            actionLabel="Open settings"
-            onAction={() => {
-              setAlertDenied(false);
-              void Linking.openSettings().catch(() => undefined);
-            }}
-          />
-        ) : null}
-
-        <Section title="Look">
-          <Segmented options={THEMES} value={prefs.theme} onChange={(theme) => patch({ theme })} />
-        </Section>
-
-        <Section title="Surprise">
-          <ToggleRow
-            label="Surprise Extension"
-            value={prefs.extensionEnabled}
-            onValueChange={(extensionEnabled) => patch({ extensionEnabled })}
-          />
-          <Text variant="meta" color={t.textSecondary}>
-            Intense is the default. Every level has a firm limit.
-          </Text>
-          <Segmented
-            options={LEVELS}
-            value={prefs.extensionLevel}
-            onChange={(extensionLevel) => patch({ extensionLevel })}
-          />
-          <Text variant="meta" color={t.textSecondary}>
-            Never go past
-          </Text>
-          <View className="flex-row flex-wrap gap-2">
-            <Chip
-              label="Off"
-              selected={prefs.extensionMaxMin === null}
-              onPress={() => patch({ extensionMaxMin: null })}
+    <>
+      <Screen scroll edges={['top']} contentContainerStyle={{ paddingBottom: 32 }}>
+        <View className="gap-2 py-4">
+          <Text variant="title">Settings</Text>
+          {alertDenied ? (
+            <Banner
+              tone="warn"
+              message="Alerts are off. Allow notifications in system settings to receive them."
+              actionLabel="Open settings"
+              onAction={() => {
+                setAlertDenied(false);
+                void Linking.openSettings().catch(() => undefined);
+              }}
             />
-            {EXTENSION_MAX_OPTIONS_MIN.map((minutes) => (
+          ) : null}
+
+          <Section title="Look">
+            <Segmented
+              options={THEMES}
+              value={prefs.theme}
+              onChange={(theme) => patch({ theme })}
+            />
+          </Section>
+
+          <Section title="Surprise">
+            <ToggleRow
+              label="Surprise Extension"
+              value={prefs.extensionEnabled}
+              onValueChange={(extensionEnabled) => patch({ extensionEnabled })}
+            />
+            <Text variant="meta" color={t.textSecondary}>
+              Intense is the default. Every level has a firm limit.
+            </Text>
+            <Segmented
+              options={LEVELS}
+              value={prefs.extensionLevel}
+              onChange={(extensionLevel) => patch({ extensionLevel })}
+            />
+            <Text variant="meta" color={t.textSecondary}>
+              Never go past
+            </Text>
+            <View className="flex-row flex-wrap gap-2">
               <Chip
-                key={minutes}
-                label={`${minutes} min`}
-                selected={prefs.extensionMaxMin === minutes}
-                onPress={() => patch({ extensionMaxMin: minutes })}
+                label="Off"
+                selected={prefs.extensionMaxMin === null}
+                onPress={() => patch({ extensionMaxMin: null })}
               />
-            ))}
+              {EXTENSION_MAX_OPTIONS_MIN.map((minutes) => (
+                <Chip
+                  key={minutes}
+                  label={`${minutes} min`}
+                  selected={prefs.extensionMaxMin === minutes}
+                  onPress={() => patch({ extensionMaxMin: minutes })}
+                />
+              ))}
+            </View>
+            <ActionRow
+              label="Hard stop"
+              value={hardStopLabel}
+              onPress={() =>
+                open('hardStop', {
+                  hardStop: prefs.hardStop,
+                  onApply: (hardStop) => patch({ hardStop }),
+                })
+              }
+            />
+          </Section>
+
+          <Section title="Alerts">
+            <ToggleRow
+              label="Completion sound"
+              value={prefs.sound}
+              onValueChange={(sound) => patch({ sound })}
+            />
+            <ToggleRow
+              label="Haptics"
+              value={prefs.haptics}
+              onValueChange={(haptics) => patch({ haptics })}
+            />
+            <ToggleRow
+              label="Keep screen on while timing"
+              value={prefs.keepAwake}
+              onValueChange={(keepAwake) => patch({ keepAwake })}
+            />
+            <Button
+              label="Send test alert in 5 seconds"
+              variant="secondary"
+              onPress={() => void testAlert()}
+            />
+          </Section>
+
+          <Section title="Data">
+            <Text variant="body" color={t.textSecondary}>
+              Everything stays on this device. Awhile has no account, no analytics, and doesn&apos;t
+              monitor what you do.
+            </Text>
+            <Button label="Export data" variant="secondary" icon="share" onPress={exportNow} />
+            <Button label="Import data" variant="secondary" onPress={() => void importNow()} />
+            <Button
+              label="Reset personalisation"
+              variant="secondary"
+              onPress={() =>
+                open('confirm', {
+                  title: 'Reset personalisation?',
+                  message: 'This restores the default extension learning. Your history stays.',
+                  confirmLabel: 'Reset',
+                  onConfirm: () => {
+                    useAppStore.getState().resetProfile();
+                    showNotice('Personalisation reset.');
+                  },
+                })
+              }
+            />
+            <Button
+              label="Delete all data"
+              variant="danger"
+              onPress={() =>
+                open('confirm', {
+                  title: 'Delete all data?',
+                  message: 'This permanently removes every session and setting on this device.',
+                  confirmLabel: 'Delete everything',
+                  destructive: true,
+                  onConfirm: () => void deleteAll(),
+                })
+              }
+            />
+          </Section>
+
+          <Section title="Accessibility">
+            <ToggleRow
+              label="Reduce motion"
+              sublabel="Also follows your system setting."
+              value={prefs.reduceMotion}
+              onValueChange={(reduceMotion) => patch({ reduceMotion })}
+            />
+            <ToggleRow
+              label="High contrast"
+              value={prefs.highContrast}
+              onValueChange={(highContrast) => patch({ highContrast })}
+            />
+          </Section>
+
+          <View className="flex-row items-baseline justify-between py-3">
+            <Text variant="meta" color={t.textSecondary}>
+              awhile · {Constants.expoConfig?.version ?? '1.0.0'}
+            </Text>
+            <Text variant="meta" color={t.textSecondary}>
+              Stay a little longer.
+            </Text>
           </View>
-          <ActionRow
-            label="Hard stop"
-            value={hardStopLabel}
-            onPress={() =>
-              open('hardStop', {
-                hardStop: prefs.hardStop,
-                onApply: (hardStop) => patch({ hardStop }),
-              })
-            }
-          />
-        </Section>
-
-        <Section title="Alerts">
-          <ToggleRow
-            label="Completion sound"
-            value={prefs.sound}
-            onValueChange={(sound) => patch({ sound })}
-          />
-          <ToggleRow
-            label="Haptics"
-            value={prefs.haptics}
-            onValueChange={(haptics) => patch({ haptics })}
-          />
-          <ToggleRow
-            label="Keep screen on while timing"
-            value={prefs.keepAwake}
-            onValueChange={(keepAwake) => patch({ keepAwake })}
-          />
-          <Button
-            label="Send test alert in 5 seconds"
-            variant="secondary"
-            onPress={() => void testAlert()}
-          />
-        </Section>
-
-        <Section title="Data">
-          <Text variant="body" color={t.textSecondary}>
-            Everything stays on this device. Awhile has no account, no analytics, and doesn&apos;t
-            monitor what you do.
-          </Text>
-          <Button label="Export data" variant="secondary" icon="share" onPress={exportNow} />
-          <Button label="Import data" variant="secondary" onPress={() => void importNow()} />
-          <Button
-            label="Reset personalisation"
-            variant="secondary"
-            onPress={() =>
-              open('confirm', {
-                title: 'Reset personalisation?',
-                message: 'This restores the default extension learning. Your history stays.',
-                confirmLabel: 'Reset',
-                onConfirm: () => {
-                  useAppStore.getState().resetProfile();
-                  showNotice('Personalisation reset.');
-                },
-              })
-            }
-          />
-          <Button
-            label="Delete all data"
-            variant="danger"
-            onPress={() =>
-              open('confirm', {
-                title: 'Delete all data?',
-                message: 'This permanently removes every session and setting on this device.',
-                confirmLabel: 'Delete everything',
-                destructive: true,
-                onConfirm: () => void deleteAll(),
-              })
-            }
-          />
-        </Section>
-
-        <Section title="Accessibility">
-          <ToggleRow
-            label="Reduce motion"
-            sublabel="Also follows your system setting."
-            value={prefs.reduceMotion}
-            onValueChange={(reduceMotion) => patch({ reduceMotion })}
-          />
-          <ToggleRow
-            label="High contrast"
-            value={prefs.highContrast}
-            onValueChange={(highContrast) => patch({ highContrast })}
-          />
-        </Section>
-
-        <View className="flex-row items-baseline justify-between py-3">
-          <Text variant="meta" color={t.textSecondary}>
-            awhile · {Constants.expoConfig?.version ?? '1.0.0'}
-          </Text>
-          <Text variant="meta" color={t.textSecondary}>
-            Stay a little longer.
-          </Text>
         </View>
-      </View>
-    </Screen>
+      </Screen>
+      {notice ? (
+        <Toast
+          message={notice.message}
+          tone={notice.tone}
+          visible={notice.visible}
+          onHidden={hideToast}
+        />
+      ) : null}
+    </>
   );
 }
