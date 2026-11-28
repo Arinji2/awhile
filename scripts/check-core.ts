@@ -5,8 +5,10 @@ import {
   baseCeilingMin,
   buildDistribution,
   computeCeilingMin,
+  effectiveLevel,
   extensionSchedule,
   pickExtensionMs,
+  selectExtension,
 } from '../src/core/extension';
 import { formatClock, formatDuration, spokenDuration } from '../src/core/format';
 import { DEFAULT_PROFILE, applyRating } from '../src/core/profile';
@@ -179,6 +181,59 @@ assert.equal(
   25 * MS.minute
 );
 
+// 5b. Every intensity mode selects inside its own ceiling; off switches stay off.
+const basePrefs = {
+  extensionEnabled: true,
+  extensionLevel: 'intense' as const,
+  extensionMaxMin: null,
+  hardStop: { mode: 'off' as const },
+};
+const neutralProfile = { step: 0, ratings: [] };
+const modeCeilings = { standard: 12, intense: 25, extreme: 37 } as const;
+for (const [level, ceilingMin] of Object.entries(modeCeilings)) {
+  let sawExtension = false;
+  for (let draw = 0; draw < 40; draw += 1) {
+    const picked = selectExtension({
+      plannedMs: 25 * MS.minute,
+      prefs: { ...basePrefs, extensionLevel: level as keyof typeof modeCeilings },
+      profile: neutralProfile,
+      hardStopAt: null,
+      startedAt: START,
+      rng: () => draw / 40,
+    });
+    assert.ok(picked.extensionMs >= 0 && picked.extensionMs <= ceilingMin * MS.minute);
+    assert.equal(picked.ceilingMs, ceilingMin * MS.minute);
+    if (picked.extensionMs > 0) sawExtension = true;
+  }
+  assert.ok(sawExtension, `extension never selected for ${level}`);
+}
+assert.equal(
+  selectExtension({
+    plannedMs: 25 * MS.minute,
+    prefs: { ...basePrefs, extensionEnabled: false },
+    profile: neutralProfile,
+    hardStopAt: null,
+    startedAt: START,
+    rng: () => 0.5,
+  }).extensionMs,
+  0
+);
+assert.equal(
+  selectExtension({
+    plannedMs: 25 * MS.minute,
+    prefs: { ...basePrefs, extensionMaxMin: 5 },
+    profile: neutralProfile,
+    hardStopAt: null,
+    startedAt: START,
+    rng: () => 0.5,
+  }).extensionMs <=
+    5 * MS.minute,
+  true
+);
+assert.equal(effectiveLevel({ step: -1, ratings: [] }, 'standard'), 'standard');
+assert.equal(effectiveLevel({ step: 1, ratings: [] }, 'standard'), 'intense');
+assert.equal(effectiveLevel({ step: 1, ratings: [] }, 'extreme'), 'extreme');
+
 // 6. Timestamp timer math.
 const running = block();
 assert.equal(snapshot(running, START + 10 * MS.minute).phase, 'focus');
@@ -241,6 +296,11 @@ assert.equal(
   shortSchedule.reduce((sum, step) => sum + step.amountMs, 0),
   30 * MS.second
 );
+for (let index = 1; index < shortSchedule.length; index += 1) {
+  assert.ok(
+    (shortSchedule[index]?.atMs ?? 0) - (shortSchedule[index - 1]?.atMs ?? 0) >= 9 * MS.second
+  );
+}
 
 // 7. Rating adaptation: at most one notch, bounded to one level either side.
 let profile: LearningProfile = DEFAULT_PROFILE;

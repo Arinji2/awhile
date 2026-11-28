@@ -111,14 +111,28 @@ export function extensionSchedule(
     return share;
   });
 
-  // One slot per slice with a little jitter inside it: no clustering, and no
-  // visible "spam" of tiny increments in the same part of the countdown.
+  // Random moments across the block, with a minimum gap so they never spam
+  // the same stretch of the countdown.
   const windowStart = Math.round(plannedMs * 0.05);
   const span = Math.max(1, Math.round(plannedMs * 0.9));
-  const times = weights.map(
-    (_, index) => windowStart + Math.round(((index + 0.25 + rng() * 0.5) / count) * span)
-  );
+  const windowEnd = windowStart + span;
+  const minGap = Math.min(10 * MS.second, Math.floor(span / Math.max(1, count - 1)));
+  let times = weights.map(() => windowStart + Math.round(rng() * span));
   times.sort((a, b) => a - b);
+  for (let index = 1; index < times.length; index += 1) {
+    times[index] = Math.max(times[index] ?? 0, (times[index - 1] ?? 0) + minGap);
+  }
+  if ((times[count - 1] ?? 0) > windowEnd) {
+    const shift = (times[count - 1] ?? windowEnd) - windowEnd;
+    times = times.map((at) => Math.max(windowStart, at - shift));
+    for (let index = 1; index < times.length; index += 1) {
+      times[index] = Math.max(times[index] ?? 0, (times[index - 1] ?? 0) + minGap);
+    }
+  }
+  // Dense schedules fall back to even spacing rather than clustering.
+  if ((times[count - 1] ?? 0) > windowEnd) {
+    times = weights.map((_, index) => windowStart + Math.round(((index + 0.5) / count) * span));
+  }
 
   return times.map((atMs, index) => ({
     atMs,

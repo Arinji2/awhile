@@ -1,34 +1,47 @@
-import type { StyleProp, TextStyle } from 'react-native';
+import { Text as RNText, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Text } from './Text';
+import { useTheme } from '@/theme/ThemeProvider';
 
 interface TimerTextProps {
   value: string;
   size: number;
   color?: string;
-  style?: StyleProp<TextStyle>;
+  style?: StyleProp<ViewStyle>;
 }
 
-const fontSizeFor = (size: number, length: number): number => {
-  if (length <= 5) return Math.round(size * 0.24);
-  if (length === 6) return Math.round(size * 0.21);
-  return Math.round(size * 0.18);
-};
+const DIGIT_EM = 0.6;
+const COLON_EM = 0.3;
 
+/**
+ * Each character lives in its own fixed-width slot, so digits never shift as
+ * the clock counts down or as the hidden extension is revealed.
+ */
 export function TimerText({ value, size, color, style }: TimerTextProps) {
+  const { t } = useTheme();
+  const chars = value.split('');
+  const emWidth = chars.reduce((sum, char) => sum + (char === ':' ? COLON_EM : DIGIT_EM), 0);
+  const fontSize = Math.max(12, Math.floor((size * 0.72 * 0.95) / Math.max(emWidth, 1)));
+
   return (
-    <Text
-      variant="timer"
-      numeric
-      numberOfLines={1}
-      adjustsFontSizeToFit
-      minimumFontScale={0.5}
-      color={color}
-      style={[
-        { width: '100%', textAlign: 'center', fontSize: fontSizeFor(size, value.length) },
-        style,
-      ]}>
-      {value}
-    </Text>
+    <View
+      importantForAccessibility="no-hide-descendants"
+      style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }, style]}>
+      {chars.map((char, index) => (
+        <RNText
+          key={`${index}-${char}`}
+          maxFontSizeMultiplier={1}
+          style={{
+            width: fontSize * (char === ':' ? COLON_EM : DIGIT_EM),
+            textAlign: 'center',
+            fontSize,
+            fontWeight: '500',
+            letterSpacing: 0,
+            color: color ?? t.text,
+            fontVariant: ['tabular-nums'],
+          }}>
+          {char}
+        </RNText>
+      ))}
+    </View>
   );
 }
