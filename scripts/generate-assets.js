@@ -200,30 +200,30 @@ writePng(
   renderRing(1024, {
     radius: 270,
     stroke: 84,
-    ringColor: '#F7F8F5',
-    background: '#477B63',
+    ringColor: '#F8FAF6',
+    background: '#00513D',
     opaque: true,
   })
 );
 writePng(
   'adaptive-icon.png',
-  renderRing(1024, { radius: 230, stroke: 72, ringColor: '#F7F8F5', opaque: false })
+  renderRing(1024, { radius: 230, stroke: 72, ringColor: '#F8FAF6', opaque: false })
 );
 writePng(
   'splash.png',
-  renderRing(1024, { radius: 300, stroke: 64, ringColor: '#477B63', opaque: false })
+  renderRing(1024, { radius: 300, stroke: 64, ringColor: '#00513D', opaque: false })
 );
 writePng(
   'splash-dark.png',
-  renderRing(1024, { radius: 300, stroke: 64, ringColor: '#9BC7A8', opaque: false })
+  renderRing(1024, { radius: 300, stroke: 64, ringColor: '#90D4B9', opaque: false })
 );
 writePng(
   'favicon.png',
   renderRing(48, {
     radius: (270 / 1024) * 48,
     stroke: (84 / 1024) * 48,
-    ringColor: '#F7F8F5',
-    background: '#477B63',
+    ringColor: '#F8FAF6',
+    background: '#00513D',
     opaque: true,
   })
 );

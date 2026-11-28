@@ -17,7 +17,7 @@
       "package": "app.awhile.focus",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#477B63"
+        "backgroundColor": "#00513D"
       },
       "permissions": ["POST_NOTIFICATIONS", "USE_EXACT_ALARM", "VIBRATE"]
     },
@@ -26,16 +26,16 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
-          "backgroundColor": "#F7F8F5",
+          "backgroundColor": "#F8FAF6",
           "imageWidth": 160,
-          "dark": { "image": "./assets/splash-dark.png", "backgroundColor": "#090C0B" }
+          "dark": { "image": "./assets/splash-dark.png", "backgroundColor": "#111412" }
         }
       ],
       [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#477B63",
+          "color": "#00513D",
           "sounds": ["./assets/sounds/chime.wav"]
         }
       ],

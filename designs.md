@@ -57,7 +57,7 @@ This shape determines the screen structure: **set a block → run the block → 
 | Primitives | `src/ui/*` | `Screen`, `Text`, `Button`, `Chip`, `ToggleRow`, `Segmented`, `Stepper`, `TimerRing`, `TimerText`, `Sheet`, `SheetHost`, `Toast`, `Banner`, `MetricPair`, `PressableScale`, `Icon` |
 | Features | `src/features/onboarding`, `src/features/focus`, `src/features/insights`, `src/features/settings` | Screens and sheet contents |
 | Self-check | `scripts/check-core.ts` | Pure-domain assertions; run with `pnpm check:core` |
-| Native config | `app.json` | Portrait, adaptive icon colour `#477B63`, splash colours `#F7F8F5` / `#090C0B`, notification colour `#477B63`, sound `chime.wav`, permissions `POST_NOTIFICATIONS`, `USE_EXACT_ALARM`, `VIBRATE` |
+| Native config | `app.json` | Portrait, adaptive icon colour `#00513D`, splash colours `#F8FAF6` / `#111412`, notification colour `#00513D`, sound `chime.wav`, permissions `POST_NOTIFICATIONS`, `USE_EXACT_ALARM`, `VIBRATE` |
 
 ## 4. Visual identity
 
@@ -67,37 +67,42 @@ This shape determines the screen structure: **set a block → run the block → 
 
 | Token | Light | Dark | Colorful |
 | --- | --- | --- | --- |
-| `background` | `#F7F8F5` | `#090C0B` | `#F4F1FA` |
-| `surface` | `#FFFFFF` | `#141A17` | `#FFFFFF` |
-| `surfaceSubtle` | `#EEF1ED` | `#1D2521` | `#EBE5F5` |
-| `text` | `#17201B` | `#F1F5F1` | `#28243A` |
-| `textSecondary` | `#5B675F` | `#A3AFA7` | `#6A647D` |
-| `border` | `#DCE3DD` | `#2C3831` | `#DCD5E9` |
-| `accent` | `#477B63` | `#9BC7A8` | `#7767C9` |
-| `accentSoft` | `#E4EEE7` | `#1E3327` | `#EAE5F8` |
-| `onAccent` | `#FFFFFF` | `#0A1410` | `#FFFFFF` |
-| `accentSecondary` | `#477B63` | `#9BC7A8` | `#E49A78` |
-| `success` | `#477B63` | `#9BC7A8` | `#53866B` |
-| `danger` | `#B84C48` | `#F08B82` | `#B84C48` |
-| `scrim` | `rgba(23,32,27,.40)` | `rgba(0,0,0,.62)` | `rgba(40,36,58,.40)` |
+| `background` | `#F8FAF6` | `#111412` | `#FFF8F4` |
+| `surface` | `#FFFFFF` | `#0B0F0D` | `#FFFCFA` |
+| `surfaceSubtle` | `#F2F4F1` | `#1D201E` | `#FCE4D8` |
+| `text` | `#191C1A` | `#E0E3E0` | `#191C1A` |
+| `textSecondary` | `#3F4944` | `#BFC9C3` | `#6A2600` |
+| `border` | `#BFC9C3` | `#3F4944` | `#F3C5AE` |
+| `accent` | `#00513D` | `#90D4B9` | `#A14005` |
+| `accentSoft` | `#DBE5DE` | `#272B29` | `#FCE0CF` |
+| `onAccent` | `#FFFFFF` | `#003829` | `#FFFFFF` |
+| `accentSecondary` | `#A14005` | `#FFB596` | `#00513D` |
+| `success` | `#00513D` | `#90D4B9` | `#00513D` |
+| `danger` / `error` | `#BA1A1A` | `#FFB4AB` | `#BA1A1A` |
+| `scrim` | `rgba(0,0,0,.40)` | `rgba(0,0,0,.62)` | `rgba(40,36,58,.40)` |
 
-High contrast (`applyHighContrast`) blends `textSecondary` 75% toward `text` and uses that blended value for `border`.
+The tokens follow `new-design-system/awhile_design_system.md`: Botanical Pine primary, Warm Apricot secondary, Terracotta tertiary and Muted Coral error, on warm mineral surfaces. Additional semantic fields (`surfaceLowest`, `surfaceLow`, `surfaceContainer`, `surfaceHigh`, `surfaceHighest`, `surfaceVariant`, `outline`, `outlineVariant`, `secondary*`, `tertiary*`, `error*`, `inverse*`, `brandPine`, `brandApricot`) are defined in `src/theme/tokens.ts`. High contrast blends `textSecondary` 75% toward `text` and reuses it for borders/outlines.
 
-The icon/app accent `#477B63` is repeated in `app.json` for the adaptive icon and notification colour. The generated icon is an **open ring** with a gap at upper-right (`implementation.md` §5; `scripts/generate-assets.js`). That ring is the visual signature; screen rings and the onboarding hero echo it.
+The icon/app accent is `#00513D` with apricot `#E8743B`. The generated icon is an **open ring** with a gap at upper-right. That ring is the visual signature; `TimerRing` and the onboarding hero echo it with a 13.5% upper-right gap and an apricot spark dot.
 
 ### 4.2 Type scale (`src/ui/Text.tsx`)
 
-| Variant | Size | Weight | Letter spacing | Default colour |
-| --- | --- | --- | --- | --- |
-| `timer` | 64 | 500 | -1 | `t.text` |
-| `title` | 28 | 600 | -0.4 | `t.text` |
-| `heading` | 19 | 600 | -0.2 | `t.text` |
-| `body` | 16 | 400 | — | `t.text` |
-| `label` | 15 | 600 | — | `t.text` |
-| `meta` | 13 | 500 | — | `t.textSecondary` |
-| `micro` | 11 | 500 | 1 | `t.text` |
+Fonts are bundled in `assets/fonts` and loaded in `AppGate.tsx`: **Alatsi** (display/headline), **Instrument Sans** (UI copy and controls), **Spline Sans Mono** (timer numerals and ledger metrics).
 
-`numeric` applies `fontVariant: ['tabular-nums']`; `uppercase` applies `textTransform: 'uppercase'`. `maxFontSizeMultiplier` is 1.15 for `timer`, 1.4 otherwise. Timer numerals bypass this variant and use fixed-width character slots in `TimerText.tsx` so digits do not move.
+| Variant | Font | Size / line height | Weight | Letter spacing |
+| --- | --- | --- | --- | --- |
+| `timer` | Spline Sans Mono | 56 / 64 | 600 | -1.5 |
+| `display` | Alatsi | 30 / 36 | 400 | -0.3 |
+| `title` | Alatsi | 26 / 32 | 400 | -0.2 |
+| `heading` | Instrument Sans | 20 / 26 | 600 | -0.2 |
+| `body` | Instrument Sans | 16 / 24 | 400 | — |
+| `label` | Instrument Sans | 15 / 20 | 600 | — |
+| `meta` | Instrument Sans | 13 / 18 | 500 | 0.1 |
+| `micro` | Instrument Sans | 11 / 14 | 600 | 0.8 |
+| `mono` | Spline Sans Mono | 14 / 20 | 500 | — |
+| `monoLarge` | Spline Sans Mono | 20 / 26 | 600 | -0.2 |
+
+`numeric` applies `fontVariant: ['tabular-nums']`; `uppercase` applies `textTransform: 'uppercase'`. `maxFontSizeMultiplier` is 1.15 for `timer`, 1.4 otherwise. Timer numerals use fixed-width character slots in `TimerText.tsx` so digits do not move.
 
 ### 4.3 Spacing, radius, layout
 
@@ -107,28 +112,27 @@ NativeWind `className` carries static layout/spacing/radius/size; all colour com
 - Section gaps: `gap-2` (8), `gap-3` (12), `gap-4` (16), `gap-5` (20), `gap-6` (24).
 - Card padding: `p-3` (12), `p-4` (16), `p-5` (20).
 - Radii: `rounded-2xl` (16), `rounded-3xl` (24), `rounded-full` (pill), sheet top corners 24.
-- Controls: `Button` `h-14` (56) / `min-h-12`, `Chip` `h-12`, `ToggleRow` `min-h-14`, `Segmented` `h-14` with 4 px inset.
+- Controls: `Button` `h-14` (56) with a 2 px darker bottom lip on primary; `Chip` `h-11` (44); `ToggleRow` `min-h-14` card; `Segmented` `h-12` (48) with 4 px inset and outline border.
 - `Screen` applies `insets.top` / `insets.bottom` per `edges`; tab screens use `['top']` because `TabBar` owns the bottom inset. Flow screens use the default `['top','bottom']`.
 - Scroll content on Insights/Settings reserves `64 + insets.bottom + 24` so the tab bar never covers History/Accessibility.
 
 ### 4.4 Motion (`src/theme/motion.ts`)
 
 - `DUR = { instant: 90, fast: 150, base: 200, slow: 320 }`
-- `SPRING_PRESS = { damping: 18, stiffness: 320, mass: 0.6 }`
-- `SPRING_SHEET = { damping: 26, stiffness: 300, mass: 0.8 }`
-- `EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1)`
+- `EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1)` — press 90 ms, ring sweep 400 ms, surface enter 220 ms
+- Surface exit 150 ms uses `cubic-bezier(0.3, 0, 1, 1)`; breathe loops are 3 s ease-in-out.
 
-Patterns in code: press scale 0.97 / opacity 0.88 (`PressableScale`), keyed-screen `FadeIn` (`Shell`, `FocusFlow`), sheet slide 220 ms + scrim fade (`Sheet`), toast fade 200 ms (`Toast`), staggered metric fade-up 60 ms (`SummaryScreen`, `ResultScreen`), toggle pill spring (`ToggleRow`, `Segmented`), chart bar delay 35 ms per day (`WeekChart`), onboarding hero breathing/orbit and staggered entrances (`OnboardingScreen`). Every animation is gated by `useReducedMotionPref()`.
+Patterns in code: press scale 0.97 / opacity 0.88 (`PressableScale`), keyed-screen `FadeIn` (`Shell`, `FocusFlow`), sheet slide 220 ms + scrim fade (`Sheet`), toast fade 200 ms (`Toast`), staggered metric fade-up 60–80 ms (`SummaryScreen`, `ResultScreen`), ring `ZoomIn` 550 ms (`ResultScreen`), toggle pill spring (`ToggleRow`, `Segmented`), chart bar delay 35 ms per day (`WeekChart`), onboarding orbit/breathe/float loops and staggered entrances (`OnboardingScreen`). Every animation is gated by `useReducedMotionPref()`.
 
 ### 4.5 Component patterns (`src/ui`)
 
 - `PressableScale` is a plain RN `Pressable` that forwards `className` to nativewind interop; haptic on press-in only.
-- `Button` variants: `primary` (accent fill/onAccent text), `secondary` (accentSoft fill), `outline` (border), `text`, `danger`.
-- `Chip` is a pill; selected = accent fill, check icon mounted only when selected.
-- `ToggleRow` is a row with label/sublabel left and a 52×32 track right.
-- `Segmented` is a pill container with a measured accent slide pill.
+- `Button` variants: `primary` (accent fill, `inversePrimary` bottom lip), `secondary` (surfaceVariant fill + outline border), `outline`, `text`, `danger` (error fill).
+- `Chip` is a pill; selected = accent fill, `inversePrimary` bottom lip and check icon mounted only when selected.
+- `ToggleRow` is a bordered card row with label/sublabel left and a 52×32 track right.
+- `Segmented` is a bordered pill container with a measured accent slide pill.
 - `Sheet` is root-hosted, bottom-anchored, self-measuring, scrollable, max height `windowHeight * 0.9`, keyboard lift via translateY; `centered` variant for the Finish confirm.
-- `TimerRing` is `react-native-svg` with an animated stroke-dash arc; `TimerText` supplies fixed-width digits.
+- `TimerRing` is `react-native-svg` with a 13.5% upper-right gap, round caps, thick stroke and an apricot spark dot; `TimerText` supplies fixed-width Spline Sans Mono digits.
 
 ### 4.6 Icons and typography details
 
