@@ -115,7 +115,13 @@ export function TimerRing({
           transform={rotation}
           animatedProps={arcProps}
         />
-        <Circle cx={sparkX} cy={sparkY} r={Math.max(3, stroke * 0.5)} fill={t.brandApricot} />
+        <Circle
+          cx={sparkX}
+          cy={sparkY}
+          r={Math.max(3, stroke * 0.5)}
+          fill={t.brandApricot}
+          transform={rotation}
+        />
       </Svg>
       <View
         style={{
