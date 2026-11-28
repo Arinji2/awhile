@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
 import { MS } from '@/core/constants';
 import { formatDuration } from '@/core/format';
@@ -13,6 +13,7 @@ import {
 } from '@/controller/focusController';
 import { useBlock, useFlow } from '@/store/selectors';
 import { useSheet } from '@/store/sheetStore';
+import { DUR } from '@/theme/motion';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
@@ -22,6 +23,7 @@ import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TimerRing } from '@/ui/TimerRing';
+import { useCountUp } from './useCountUp';
 
 const RATINGS: readonly { value: Rating; label: string }[] = [
   { value: 'liked', label: 'Liked it' },
@@ -37,6 +39,7 @@ export function ResultScreen() {
   const block = useBlock(blockId);
   const { open } = useSheet();
   const [noted, setNoted] = useState(false);
+  const trackedMs = useCountUp(block?.activeMs ?? 0, reduced);
 
   if (block === null) return null;
 
@@ -78,17 +81,17 @@ export function ResultScreen() {
         </View>
 
         <View className="gap-5">
-          <MetricPair
-            label="Tracked focus"
-            value={formatDuration(block.activeMs)}
-            variant="primary"
-          />
-          <View className="flex-row gap-8">
-            <MetricPair label="Planned" value={formatDuration(block.plannedMs)} />
-            {showFeedback ? (
-              <MetricPair label="Extra" value={formatDuration(extraMs)} variant="delta" />
-            ) : null}
-          </View>
+          <Animated.View entering={reduced ? undefined : FadeInDown.delay(0).duration(DUR.base)}>
+            <MetricPair label="Tracked focus" value={formatDuration(trackedMs)} variant="primary" />
+          </Animated.View>
+          <Animated.View entering={reduced ? undefined : FadeInDown.delay(60).duration(DUR.base)}>
+            <View className="flex-row gap-8">
+              <MetricPair label="Planned" value={formatDuration(block.plannedMs)} />
+              {showFeedback ? (
+                <MetricPair label="Extra" value={formatDuration(extraMs)} variant="delta" />
+              ) : null}
+            </View>
+          </Animated.View>
         </View>
 
         {showFeedback ? (

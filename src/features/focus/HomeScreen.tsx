@@ -12,6 +12,7 @@ import { formatClock, formatDuration } from '@/core/format';
 import { dailySummaries } from '@/core/stats';
 import { dayKey } from '@/core/time';
 import { startBlock } from '@/controller/focusController';
+import { tap } from '@/services/haptics';
 import { useBlocks, usePrefs, useSessions } from '@/store/selectors';
 import { useSheet } from '@/store/sheetStore';
 import { useAppStore } from '@/store/useAppStore';
@@ -47,6 +48,7 @@ export function HomeScreen() {
   const pulse = useSharedValue(0);
   const sweep = useSharedValue(0);
   const firstRender = useRef(true);
+  const lastDuration = useRef(duration);
 
   const ringSize = Math.min(width * 0.62, height * 0.3);
 
@@ -63,6 +65,10 @@ export function HomeScreen() {
     pulse.value = reduced
       ? 0
       : withSequence(withTiming(1, { duration: 70 }), withTiming(0, { duration: 70 }));
+    if (lastDuration.current !== duration) {
+      lastDuration.current = duration;
+      tap();
+    }
   }, [duration, reduced, pulse]);
 
   useEffect(() => {

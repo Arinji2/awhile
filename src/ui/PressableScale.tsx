@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { cssInterop } from 'nativewind';
 import Animated, {
@@ -32,6 +32,7 @@ export function PressableScale({
 }: PressableScaleProps) {
   const reduced = useReducedMotionPref();
   const pressed = useSharedValue(0);
+  const hapticSent = useRef(false);
 
   const animatedStyle = useAnimatedStyle(() => {
     const scale = reduced ? 1 : 1 - pressed.value * 0.03;
@@ -45,11 +46,15 @@ export function PressableScale({
       disabled={disabled}
       onPressIn={(event) => {
         pressed.value = reduced ? withTiming(1, { duration: 90 }) : withSpring(1, SPRING_PRESS);
-        if (haptic) tap();
+        if (haptic && !hapticSent.current) {
+          tap();
+          hapticSent.current = true;
+        }
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
         pressed.value = reduced ? withTiming(0, { duration: 90 }) : withSpring(0, SPRING_PRESS);
+        hapticSent.current = false;
         onPressOut?.(event);
       }}
       style={[style, animatedStyle]}>

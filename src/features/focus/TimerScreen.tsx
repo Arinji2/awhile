@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { useBackHandler } from '@/app/useBackHandler';
@@ -72,6 +79,28 @@ export function TimerScreen() {
   const paused = block !== null && block.status === 'paused';
   const overtime = snap?.phase === 'overtime';
   const finished = snap?.phase === 'done';
+
+  const ringPop = useSharedValue(1);
+  const dim = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced || blockId === null) {
+      ringPop.value = 1;
+      return;
+    }
+    ringPop.value = withSequence(
+      withTiming(1.04, { duration: 75 }),
+      withTiming(1, { duration: 75 })
+    );
+  }, [blockId, reduced, ringPop]);
+
+  useEffect(() => {
+    const target = paused ? 0.4 : 0;
+    dim.value = reduced ? target : withTiming(target, { duration: 150 });
+  }, [paused, reduced, dim]);
+
+  const ringPopStyle = useAnimatedStyle(() => ({ transform: [{ scale: ringPop.value }] }));
+  const dimStyle = useAnimatedStyle(() => ({ opacity: 1 - dim.value }));
 
   const openFinish = useCallback(() => {
     open('finish', { onConfirm: () => void finishBlock() });
@@ -147,19 +176,23 @@ export function TimerScreen() {
         </View>
 
         <View className="flex-1 items-center justify-center">
-          <TimerRing
-            size={ringSize}
-            progress={snap.progress}
-            phase={ringPhase}
-            accessibilityLabel={`${stateLabel} ${text}`}>
-            <Animated.View
-              key={numeralPhase}
-              entering={reduced ? undefined : FadeIn.duration(200)}
-              exiting={reduced ? undefined : FadeOut.duration(200)}
-              style={styles.numeralLayer}>
-              <TimerText value={text} size={ringSize} />
-            </Animated.View>
-          </TimerRing>
+          <Animated.View style={ringPopStyle}>
+            <TimerRing
+              size={ringSize}
+              progress={snap.progress}
+              phase={ringPhase}
+              accessibilityLabel={`${stateLabel} ${text}`}>
+              <Animated.View style={[styles.numeralLayer, dimStyle]}>
+                <Animated.View
+                  key={numeralPhase}
+                  entering={reduced ? undefined : FadeIn.duration(200)}
+                  exiting={reduced ? undefined : FadeOut.duration(200)}
+                  style={styles.numeralLayer}>
+                  <TimerText value={text} size={ringSize} />
+                </Animated.View>
+              </Animated.View>
+            </TimerRing>
+          </Animated.View>
           <Text variant="meta" className="mt-4">
             {sublabel}
           </Text>
