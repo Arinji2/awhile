@@ -43,7 +43,7 @@ function BrandMark() {
           strokeWidth={3.2}
           strokeLinecap="round"
         />
-        <Circle cx={21.5} cy={7.5} r={2.5} fill={t.brandApricot} />
+        <Circle cx={22} cy={9} r={2.5} fill={t.brandApricot} />
       </Svg>
       <Text variant="heading">awhile</Text>
     </View>

@@ -48,7 +48,7 @@ function BrandMark({ size = 24 }: { size?: number }) {
         strokeWidth={3.2}
         strokeLinecap="round"
       />
-      <Circle cx={21.5} cy={7.5} r={2.5} fill={t.brandApricot} />
+      <Circle cx={22} cy={9} r={2.5} fill={t.brandApricot} />
     </Svg>
   );
 }
@@ -235,7 +235,7 @@ function IntroHero() {
             strokeWidth={4}
             strokeLinecap="round"
           />
-          <Circle cx={49} cy={20} r={3} fill={t.brandApricot} />
+          <Circle cx={52.5} cy={25.5} r={3} fill={t.brandApricot} />
         </Svg>
         <Text variant="mono" style={{ position: 'absolute', fontSize: 13 }}>
           25:00
@@ -339,7 +339,7 @@ function ThemePreview({ choice }: { choice: ThemeChoice }) {
           strokeWidth={3.5}
           strokeLinecap="round"
         />
-        <Circle cx={28} cy={9} r={2.5} fill={tokens.brandApricot} />
+        <Circle cx={29} cy={11} r={2.5} fill={tokens.brandApricot} />
       </Svg>
       <View style={{ height: 16, borderRadius: 8, backgroundColor: tokens.accent }} />
     </View>

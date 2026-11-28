@@ -16,7 +16,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const GAP_FRACTION = 0.135;
-const SPARK_ANGLE = (-35 * Math.PI) / 180;
+const SPARK_ANGLE = (-24 * Math.PI) / 180;
 
 export type RingPhase = 'idle' | 'focus' | 'paused' | 'complete';
 
