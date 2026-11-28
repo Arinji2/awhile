@@ -29,6 +29,7 @@ import type {
   Rating,
   Session,
 } from '@/core/types';
+import { logDev } from '@/store/devStore';
 import { flushPersist } from '@/store/persistence';
 import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
@@ -84,6 +85,11 @@ async function finalize(block: ActiveBlock, input: FinalizeInput): Promise<void>
   }
 
   if (input.cue) {
+    logDev(
+      'Completion cue',
+      `${input.reason} · ${Math.round(input.activeMs / 1000)}s tracked`,
+      'success'
+    );
     await sound.playChime(store().prefs);
     haptics.success();
     AccessibilityInfo.announceForAccessibility('Block complete');
@@ -197,6 +203,16 @@ export async function startBlock(args: {
       startedAt: now,
       rng: Math.random,
     });
+    logDev(
+      'Random roll',
+      `+${Math.round(extensionMs / MS.second)}s · ceiling ${Math.round(ceilingMs / MS.second)}s · ${level}`,
+      extensionMs > 0 ? 'accent' : 'info'
+    );
+    logDev(
+      'Burnout check',
+      `${burnout.level} · ${burnout.reason}`,
+      burnout.level === 'none' ? 'success' : 'warn'
+    );
 
     const block: ActiveBlock = {
       id: newId(),
@@ -223,7 +239,10 @@ export async function startBlock(args: {
     const endAt = scheduledEndAt(block);
     void flushPersist().then(() => {
       const end = scheduledEndAt(block);
-      if (end !== null) void notifications.scheduleCompletion(end, store().prefs);
+      if (end !== null) {
+        logDev('Alert scheduled', new Date(end).toLocaleTimeString(), 'info');
+        void notifications.scheduleCompletion(end, store().prefs);
+      }
     });
     if (endAt === null) void notifications.cancelPending();
   } finally {

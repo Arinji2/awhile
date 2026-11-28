@@ -5,14 +5,17 @@ import * as SplashScreen from 'expo-splash-screen';
 import { View } from 'react-native';
 
 import { initLifecycle } from '@/controller/lifecycle';
+import { SHAKE_DEV_MODE_ENABLED } from '@/dev/flags';
 import { createDefaultSnapshot } from '@/store/defaults';
 import { loadAll } from '@/store/persistence';
 import { useHydrated, usePrefs } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
 import { OnboardingScreen } from '@/features/onboarding/OnboardingScreen';
+import { DevOverlay } from '@/ui/DevOverlay';
 import { SheetHost } from '@/ui/SheetHost';
 import { Shell } from './Shell';
+import { ShakeDevToggle } from './ShakeDevToggle';
 
 export function AppGate() {
   const [fontsLoaded] = useFonts({
@@ -62,6 +65,8 @@ export function AppGate() {
     <View className="flex-1" onLayout={handleLayout}>
       {onboarded ? <Shell /> : <OnboardingScreen />}
       <SheetHost />
+      {SHAKE_DEV_MODE_ENABLED ? <ShakeDevToggle /> : null}
+      <DevOverlay />
     </View>
   );
 }

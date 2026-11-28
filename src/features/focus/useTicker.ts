@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { buildPacingProfile, nextDisplayBoundaryActiveMs } from '@/core/pacing';
+import {
+  buildPacingProfile,
+  localTickDurationMs,
+  nextDisplayBoundaryActiveMs,
+  pacingZoneAt,
+  type PacingZone,
+} from '@/core/pacing';
 import { activeMsAt, scheduledEndAt, snapshot } from '@/core/timer';
 import { reconcile } from '@/controller/focusController';
+import { logDev } from '@/store/devStore';
 import { useAppStore } from '@/store/useAppStore';
 
 /** Refreshes on block-relative second boundaries; timing itself uses timestamps. */
@@ -14,6 +21,8 @@ export function useTicker(enabled: boolean): number {
     if (!enabled) return undefined;
     let timeout: ReturnType<typeof setTimeout> | null = null;
     let stopped = false;
+    let lastZone: PacingZone | null = null;
+    let lastRateBucket = 1;
 
     const tick = () => {
       if (stopped) return;
@@ -48,6 +57,26 @@ export function useTicker(enabled: boolean): number {
         if (nextFlipAtActive !== null) {
           const untilFlip = nextFlipAtActive - active;
           if (untilFlip > 0) delay = untilFlip;
+        }
+
+        const zone = pacingZoneAt(pacing, snap.progress);
+        if (zone !== lastZone) {
+          logDev(
+            'Pacing phase',
+            `${zone} zone · ${Math.round(snap.progress * 100)}% shown`,
+            'accent'
+          );
+          lastZone = zone;
+        }
+        const tickMs = localTickDurationMs(active, block.plannedMs, block.extensionMs, pacing);
+        const bucket = Math.round(tickMs / 200) * 0.2;
+        if (Math.abs(bucket - lastRateBucket) >= 0.15) {
+          if (bucket > 1) {
+            logDev('Time slowed', `${bucket.toFixed(1)}× · ${tickMs}ms per tick`, 'warn');
+          } else {
+            logDev('Time normal', `1.0× · ${tickMs}ms per tick`, 'success');
+          }
+          lastRateBucket = bucket;
         }
 
         const end = scheduledEndAt(block);

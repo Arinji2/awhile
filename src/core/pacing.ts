@@ -47,11 +47,16 @@ const ZONES: Record<ExtensionLevel, ZoneProfile> = {
   },
 };
 
+export type PacingZone = 'entry' | 'flow' | 'goal' | 'landing';
+
 export interface PacingProfile {
   readonly plannedMs: number;
   readonly extensionMs: number;
   readonly cdf: Float64Array;
   readonly knots: Float64Array;
+  readonly entryEnd: number;
+  readonly halfwayEnd: number;
+  readonly landingStart: number;
 }
 
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));
@@ -146,7 +151,22 @@ export function buildPacingProfile(
   knots[SAMPLES] = plannedMs + extensionMs;
   cdf[SAMPLES] = 1;
 
-  return { plannedMs, extensionMs, cdf, knots };
+  return {
+    plannedMs,
+    extensionMs,
+    cdf,
+    knots,
+    entryEnd,
+    halfwayEnd,
+    landingStart,
+  };
+}
+
+export function pacingZoneAt(profile: PacingProfile, progress: number): PacingZone {
+  if (progress < profile.entryEnd) return 'entry';
+  if (progress < profile.halfwayEnd) return 'flow';
+  if (progress < profile.landingStart) return 'goal';
+  return 'landing';
 }
 
 export function activeAtDisplayedProgress(
