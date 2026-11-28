@@ -4,7 +4,7 @@ import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
-import { useDevStore, type DevTone, type DevEvent } from '@/store/devStore';
+import { useDevStore, type DevTone, type DevEvent, type DevRoll } from '@/store/devStore';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -21,6 +21,42 @@ function timeLabel(at: number): string {
     .getMinutes()
     .toString()
     .padStart(2, '0')}:${date.getSeconds().toString().padStart(2, '0')}`;
+}
+
+function formatMs(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds}s`;
+  return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+}
+
+function PinnedRoll({ roll }: { roll: DevRoll }) {
+  const { t } = useTheme();
+  const reduced = useReducedMotionPref();
+  const hasExtra = roll.extensionMs > 0;
+  return (
+    <Animated.View
+      entering={reduced ? undefined : FadeInDown.duration(240)}
+      style={{
+        gap: 4,
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: hasExtra ? t.accentSecondary : t.outlineVariant,
+        backgroundColor: t.surfaceLowest,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+      }}>
+      <View className="flex-row items-center gap-2">
+        <Icon name="shuffle" size={16} color={hasExtra ? t.accentSecondary : t.textSecondary} />
+        <Text variant="label" color={t.text}>
+          This block&apos;s hidden extra
+        </Text>
+      </View>
+      <Text variant="meta" color={hasExtra ? t.accentSecondary : t.textSecondary} numberOfLines={2}>
+        {hasExtra ? `+${formatMs(roll.extensionMs)}` : 'No extra this block'} · max{' '}
+        {formatMs(roll.ceilingMs)} · {roll.level} · guard {roll.burnoutLevel}
+      </Text>
+    </Animated.View>
+  );
 }
 
 function EventToast({ event }: { event: DevEvent }) {
@@ -74,6 +110,7 @@ export function DevOverlay() {
   const { width } = useWindowDimensions();
   const enabled = useDevStore((state) => state.enabled);
   const events = useDevStore((state) => state.events);
+  const roll = useDevStore((state) => state.roll);
 
   if (!enabled) return null;
 
@@ -108,6 +145,7 @@ export function DevOverlay() {
             shake to hide
           </Text>
         </View>
+        {roll ? <PinnedRoll roll={roll} /> : null}
         {events
           .slice(-3)
           .reverse()

@@ -29,7 +29,7 @@ import type {
   Rating,
   Session,
 } from '@/core/types';
-import { logDev } from '@/store/devStore';
+import { logDev, setDevRoll } from '@/store/devStore';
 import { flushPersist } from '@/store/persistence';
 import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
@@ -203,6 +203,7 @@ export async function startBlock(args: {
       startedAt: now,
       rng: Math.random,
     });
+    setDevRoll({ extensionMs, ceilingMs, level, burnoutLevel: burnout.level });
     logDev(
       'Hidden extra picked',
       extensionMs > 0

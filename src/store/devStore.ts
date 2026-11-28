@@ -11,11 +11,21 @@ export interface DevEvent {
   readonly tone: DevTone;
 }
 
+export interface DevRoll {
+  readonly extensionMs: number;
+  readonly ceilingMs: number;
+  readonly level: string;
+  readonly burnoutLevel: string;
+  readonly at: number;
+}
+
 interface DevState {
   enabled: boolean;
   events: DevEvent[];
+  roll: DevRoll | null;
   toggle: () => void;
   setEnabled: (enabled: boolean) => void;
+  setRoll: (roll: DevRoll) => void;
   log: (title: string, detail: string, tone?: DevTone) => void;
   removeEvent: (id: number) => void;
   clear: () => void;
@@ -30,8 +40,10 @@ let nextId = 1;
 export const useDevStore = create<DevState>()((set, get) => ({
   enabled: false,
   events: [],
+  roll: null,
   toggle: () => set((state) => ({ enabled: !state.enabled })),
   setEnabled: (enabled) => set({ enabled }),
+  setRoll: (roll) => set({ roll }),
   log: (title, detail, tone = 'info') => {
     const now = Date.now();
     if (!get().enabled) return;
@@ -68,4 +80,8 @@ export const useDevStore = create<DevState>()((set, get) => ({
 
 export function logDev(title: string, detail: string, tone: DevTone = 'info'): void {
   useDevStore.getState().log(title, detail, tone);
+}
+
+export function setDevRoll(roll: Omit<DevRoll, 'at'>): void {
+  useDevStore.getState().setRoll({ ...roll, at: Date.now() });
 }
