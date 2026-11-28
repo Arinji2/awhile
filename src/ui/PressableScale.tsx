@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { cssInterop } from 'nativewind';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -12,6 +13,7 @@ import { SPRING_PRESS } from '@/theme/motion';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+cssInterop(AnimatedPressable, { className: 'style' });
 
 interface PressableScaleProps extends Omit<PressableProps, 'style' | 'children'> {
   children: ReactNode;

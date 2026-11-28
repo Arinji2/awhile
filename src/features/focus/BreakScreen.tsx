@@ -15,7 +15,10 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
+import { TimerText } from '@/ui/TimerText';
 import { useTicker } from './useTicker';
+
+const BREAK_SIZE = 256;
 
 export function BreakScreen() {
   const { t } = useTheme();
@@ -48,16 +51,18 @@ export function BreakScreen() {
         <Animated.View
           accessibilityRole="timer"
           accessibilityLabel={`${label} ${value}`}
-          style={[breathing, { backgroundColor: t.accentSoft }]}
-          className="h-64 w-64 items-center justify-center rounded-full">
-          <Text
-            variant="timer"
-            numeric
-            adjustsFontSizeToFit
-            color={t.text}
-            style={{ fontSize: 56 }}>
-            {value}
-          </Text>
+          style={[
+            breathing,
+            {
+              width: BREAK_SIZE,
+              height: BREAK_SIZE,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: BREAK_SIZE / 2,
+              backgroundColor: t.accentSoft,
+            },
+          ]}>
+          <TimerText value={value} size={BREAK_SIZE} color={t.text} />
         </Animated.View>
         <Text variant="meta">{label}</Text>
         <Text variant="meta" color={t.textSecondary}>

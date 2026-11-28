@@ -44,7 +44,7 @@ export function Chip({ label, selected, onPress, disabled = false }: ChipProps) 
   }));
 
   return (
-    <Animated.View style={[animatedStyle, { borderWidth: 1 }]} className="rounded-full">
+    <Animated.View style={[animatedStyle, { borderWidth: 1, borderRadius: 999 }]}>
       <PressableScale
         haptic
         accessibilityRole="button"

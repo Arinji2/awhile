@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { DUR } from '@/theme/motion';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
@@ -31,13 +31,12 @@ export function Shell() {
   useBackHandler(true, handleBack);
 
   const entering = reduced ? undefined : FadeIn.duration(DUR.base);
-  const exiting = reduced ? undefined : FadeOut.duration(DUR.fast);
 
   if (flow.kind !== 'idle') return <FocusFlow />;
 
   return (
     <View className="flex-1" style={{ backgroundColor: t.background }}>
-      <Animated.View key={tab} className="flex-1" entering={entering} exiting={exiting}>
+      <Animated.View key={tab} style={{ flex: 1 }} entering={entering}>
         {tab === 'focus' ? (
           <HomeScreen />
         ) : tab === 'insights' ? (

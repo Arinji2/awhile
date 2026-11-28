@@ -25,6 +25,7 @@ import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TimerRing } from '@/ui/TimerRing';
+import { TimerText } from '@/ui/TimerText';
 import { ToggleRow } from '@/ui/ToggleRow';
 import { useKeyboardHeight } from '@/ui/useKeyboardHeight';
 
@@ -65,6 +66,7 @@ export function HomeScreen() {
   }));
 
   const extensionSublabel = prefs.extensionEnabled ? 'Surprise on' : 'Surprise off';
+  const ringSize = 232;
 
   const todayMs = useMemo(
     () => (now === 0 ? 0 : (dailySummaries(blocks, sessions).get(dayKey(now))?.focusMs ?? 0)),
@@ -114,7 +116,7 @@ export function HomeScreen() {
 
         <View className="items-center py-2">
           <TimerRing
-            size={232}
+            size={ringSize}
             progress={0}
             phase="idle"
             accessibilityLabel={`Planned time ${formatClock(duration * MS.minute)}`}>
@@ -123,11 +125,9 @@ export function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Change duration, ${formatClock(duration * MS.minute)}`}
               onPress={openCustomDuration}
-              style={{ padding: 12 }}>
-              <Animated.View style={pulseStyle}>
-                <Text variant="timer" numeric adjustsFontSizeToFit numberOfLines={1}>
-                  {formatClock(duration * MS.minute)}
-                </Text>
+              style={{ padding: 12, width: '100%' }}>
+              <Animated.View style={[pulseStyle, { width: '100%' }]}>
+                <TimerText value={formatClock(duration * MS.minute)} size={ringSize} />
               </Animated.View>
             </PressableScale>
           </TimerRing>

@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useFlow } from '@/store/selectors';
 import { DUR } from '@/theme/motion';
@@ -40,9 +40,8 @@ export function FocusFlow() {
     <View className="flex-1">
       <Animated.View
         key={flow.kind}
-        className="flex-1"
-        entering={reduced ? undefined : FadeIn.duration(DUR.base)}
-        exiting={reduced ? undefined : FadeOut.duration(DUR.fast)}>
+        style={{ flex: 1 }}
+        entering={reduced ? undefined : FadeIn.duration(DUR.base)}>
         {screen}
       </Animated.View>
     </View>

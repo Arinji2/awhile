@@ -83,8 +83,12 @@ export function Sheet({
 
   return (
     <View
-      style={StyleSheet.absoluteFill}
-      className={centered ? 'items-center justify-center px-6' : 'justify-end'}>
+      style={[
+        StyleSheet.absoluteFill,
+        centered
+          ? { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }
+          : { justifyContent: 'flex-end' },
+      ]}>
       <Animated.View style={[StyleSheet.absoluteFill, scrimStyle]}>
         <Pressable
           accessibilityRole="button"
@@ -101,14 +105,25 @@ export function Sheet({
         style={[
           panelStyle,
           {
+            width: '100%',
             backgroundColor: t.surface,
             maxHeight: windowHeight * 0.9,
-            paddingBottom: centered ? 20 : insets.bottom + 16,
+            paddingHorizontal: 20,
           },
-        ]}
-        className={
-          centered ? 'w-full max-w-sm rounded-3xl px-5 pt-4' : 'w-full rounded-t-3xl px-5 pt-3'
-        }>
+          centered
+            ? {
+                maxWidth: 384,
+                borderRadius: 24,
+                paddingTop: 16,
+                paddingBottom: 20,
+              }
+            : {
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                paddingTop: 12,
+                paddingBottom: insets.bottom + 16,
+              },
+        ]}>
         {centered ? null : (
           <View
             className="mb-3 h-1 w-10 self-center rounded-full"

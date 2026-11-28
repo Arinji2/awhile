@@ -121,7 +121,20 @@ export function TimerRing({
           animatedProps={arcProps}
         />
       </Svg>
-      <View className="absolute inset-0 items-center justify-center">{children}</View>
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        <View style={{ width: size * 0.72, alignItems: 'center', justifyContent: 'center' }}>
+          {children}
+        </View>
+      </View>
     </View>
   );
 }

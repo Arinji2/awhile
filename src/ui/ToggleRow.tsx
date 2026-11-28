@@ -65,10 +65,22 @@ export function ToggleRow({
           </Text>
         ) : null}
       </View>
-      <Animated.View style={trackStyle} className="h-8 w-[52px] justify-center rounded-full px-1">
+      <Animated.View
+        style={[
+          trackStyle,
+          {
+            height: 32,
+            width: 52,
+            justifyContent: 'center',
+            borderRadius: 999,
+            paddingHorizontal: 4,
+          },
+        ]}>
         <Animated.View
-          style={[thumbStyle, { backgroundColor: t.surface }]}
-          className="h-6 w-6 rounded-full"
+          style={[
+            thumbStyle,
+            { height: 24, width: 24, borderRadius: 999, backgroundColor: t.surface },
+          ]}
         />
       </Animated.View>
     </PressableScale>

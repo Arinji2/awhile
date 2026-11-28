@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { Linking, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { useBackHandler } from '@/app/useBackHandler';
@@ -19,7 +19,20 @@ import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TimerRing, type RingPhase } from '@/ui/TimerRing';
+import { TimerText } from '@/ui/TimerText';
 import { useTicker } from './useTicker';
+
+const styles = StyleSheet.create({
+  numeralLayer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
 
 export function TimerScreen() {
   const { t } = useTheme();
@@ -79,6 +92,8 @@ export function TimerScreen() {
   const ringPhase: RingPhase = paused ? 'paused' : overtime ? 'overtime' : 'focus';
   const display = formatClock(Math.ceil(snap.remainingMs / 1000));
   const text = overtime ? formatOvertime(snap.overtimeMs) : display;
+  const numeralPhase = overtime ? 'overtime' : 'focus';
+  const ringSize = 248;
   const stateLabel = paused ? 'PAUSED' : overtime ? 'OVERTIME' : 'FOCUS';
   const sublabel = paused ? 'Paused' : overtime ? 'Your focus is still going' : 'Time remaining';
 
@@ -133,14 +148,16 @@ export function TimerScreen() {
 
         <View className="flex-1 items-center justify-center">
           <TimerRing
-            size={248}
+            size={ringSize}
             progress={snap.progress}
             phase={ringPhase}
             accessibilityLabel={`${stateLabel} ${text}`}>
-            <Animated.View key={text} entering={reduced ? undefined : FadeIn.duration(200)}>
-              <Text variant="timer" numeric adjustsFontSizeToFit>
-                {text}
-              </Text>
+            <Animated.View
+              key={numeralPhase}
+              entering={reduced ? undefined : FadeIn.duration(200)}
+              exiting={reduced ? undefined : FadeOut.duration(200)}
+              style={styles.numeralLayer}>
+              <TimerText value={text} size={ringSize} />
             </Animated.View>
           </TimerRing>
           <Text variant="meta" className="mt-4">

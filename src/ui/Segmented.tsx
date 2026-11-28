@@ -55,8 +55,17 @@ export function Segmented<T extends string>({
       className="h-14 flex-row rounded-full p-1">
       {width > 0 ? (
         <Animated.View
-          style={[pillStyle, { backgroundColor: t.accent }]}
-          className="absolute bottom-1 left-1 top-1 rounded-full"
+          style={[
+            pillStyle,
+            {
+              position: 'absolute',
+              bottom: 4,
+              left: 4,
+              top: 4,
+              borderRadius: 999,
+              backgroundColor: t.accent,
+            },
+          ]}
         />
       ) : null}
       {options.map((option) => {
