@@ -12,6 +12,7 @@ import {
   startBreak,
 } from '@/controller/focusController';
 import { useBlock, useFlow } from '@/store/selectors';
+import { useSheet } from '@/store/sheetStore';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
@@ -21,7 +22,6 @@ import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TimerRing } from '@/ui/TimerRing';
-import { BreakSheet } from './BreakSheet';
 
 const RATINGS: readonly { value: Rating; label: string }[] = [
   { value: 'liked', label: 'Liked it' },
@@ -35,7 +35,7 @@ export function ResultScreen() {
   const flow = useFlow();
   const blockId = flow.kind === 'result' ? flow.blockId : null;
   const block = useBlock(blockId);
-  const [breakOpen, setBreakOpen] = useState(false);
+  const { open } = useSheet();
   const [noted, setNoted] = useState(false);
 
   if (block === null) return null;
@@ -152,7 +152,7 @@ export function ResultScreen() {
             variant="secondary"
             onPress={() => {
               beforeNext();
-              setBreakOpen(true);
+              open('break', { onSelect: (minutes) => void startBreak(minutes) });
             }}
           />
           <Button
@@ -173,12 +173,6 @@ export function ResultScreen() {
           />
         </View>
       </View>
-
-      <BreakSheet
-        visible={breakOpen}
-        onClose={() => setBreakOpen(false)}
-        onSelect={(minutes) => void startBreak(minutes)}
-      />
     </Screen>
   );
 }

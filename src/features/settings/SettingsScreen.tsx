@@ -9,6 +9,7 @@ import { exportData, pickImportFile, type ImportSelection } from '@/services/dat
 import { cancelPending, ensurePermission, scheduleTest } from '@/services/notifications';
 import { clearAllStorage, flushPersist } from '@/store/persistence';
 import { useFlow, usePrefs } from '@/store/selectors';
+import { useSheet } from '@/store/sheetStore';
 import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -21,9 +22,6 @@ import { Screen } from '@/ui/Screen';
 import { Segmented, type SegmentedOption } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { ToggleRow } from '@/ui/ToggleRow';
-import { ConfirmSheet } from './ConfirmSheet';
-import { HardStopSheet } from './HardStopSheet';
-import { ImportSheet } from './ImportSheet';
 
 const THEMES: readonly SegmentedOption<ThemeChoice>[] = [
   { value: 'system', label: 'System' },
@@ -89,10 +87,7 @@ export function SettingsScreen() {
   const { t } = useTheme();
   const prefs = usePrefs();
   const flow = useFlow();
-  const [hardStopOpen, setHardStopOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  const [importSelection, setImportSelection] = useState<ImportData | null>(null);
-  const [confirm, setConfirm] = useState<'reset' | 'delete' | null>(null);
+  const { open, close } = useSheet();
   const [notice, setNotice] = useState<{ message: string; tone: 'info' | 'warn' } | null>(null);
   const [alertDenied, setAlertDenied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -135,6 +130,16 @@ export function SettingsScreen() {
     });
   };
 
+  const applyImport = (mode: 'merge' | 'replace', selection: ImportData) => {
+    if (mode === 'merge') useAppStore.getState().importMerge(selection.data);
+    else {
+      useAppStore.getState().importReplace(selection.data);
+      useUiStore.getState().initDraft(selection.data.prefs.lastDurationMin);
+    }
+    close();
+    void flushPersist().then(() => showNotice(`Imported ${selection.summary.blocks} blocks`));
+  };
+
   const importNow = async () => {
     if (flow.kind !== 'idle') {
       showNotice('Finish your current focus before importing.', 'warn');
@@ -146,21 +151,12 @@ export function SettingsScreen() {
       showNotice(result.error, 'warn');
       return;
     }
-    setImportSelection(result);
-    setImportOpen(true);
-  };
-
-  const applyImport = (mode: 'merge' | 'replace') => {
-    if (importSelection === null) return;
-    const selection = importSelection;
-    if (mode === 'merge') useAppStore.getState().importMerge(selection.data);
-    else {
-      useAppStore.getState().importReplace(selection.data);
-      useUiStore.getState().initDraft(selection.data.prefs.lastDurationMin);
-    }
-    setImportOpen(false);
-    setImportSelection(null);
-    void flushPersist().then(() => showNotice(`Imported ${selection.summary.blocks} blocks`));
+    open('import', {
+      summary: result.summary,
+      droppedBlocks: result.droppedBlocks,
+      onMerge: () => applyImport('merge', result),
+      onReplace: () => applyImport('replace', result),
+    });
   };
 
   const deleteAll = async () => {
@@ -227,7 +223,12 @@ export function SettingsScreen() {
           <ActionRow
             label="Hard stop"
             value={hardStopLabel}
-            onPress={() => setHardStopOpen(true)}
+            onPress={() =>
+              open('hardStop', {
+                hardStop: prefs.hardStop,
+                onApply: (hardStop) => patch({ hardStop }),
+              })
+            }
           />
         </Section>
 
@@ -264,9 +265,31 @@ export function SettingsScreen() {
           <Button
             label="Reset personalisation"
             variant="secondary"
-            onPress={() => setConfirm('reset')}
+            onPress={() =>
+              open('confirm', {
+                title: 'Reset personalisation?',
+                message: 'This restores the default extension learning. Your history stays.',
+                confirmLabel: 'Reset',
+                onConfirm: () => {
+                  useAppStore.getState().resetProfile();
+                  showNotice('Personalisation reset.');
+                },
+              })
+            }
           />
-          <Button label="Delete all data" variant="danger" onPress={() => setConfirm('delete')} />
+          <Button
+            label="Delete all data"
+            variant="danger"
+            onPress={() =>
+              open('confirm', {
+                title: 'Delete all data?',
+                message: 'This permanently removes every session and setting on this device.',
+                confirmLabel: 'Delete everything',
+                destructive: true,
+                onConfirm: () => void deleteAll(),
+              })
+            }
+          />
         </Section>
 
         <Section title="Accessibility">
@@ -292,40 +315,6 @@ export function SettingsScreen() {
           </Text>
         </View>
       </View>
-
-      <HardStopSheet
-        visible={hardStopOpen}
-        hardStop={prefs.hardStop}
-        onClose={() => setHardStopOpen(false)}
-        onApply={(hardStop) => patch({ hardStop })}
-      />
-      <ImportSheet
-        visible={importOpen}
-        selection={importSelection}
-        onClose={() => setImportOpen(false)}
-        onMerge={() => applyImport('merge')}
-        onReplace={() => applyImport('replace')}
-      />
-      <ConfirmSheet
-        visible={confirm === 'reset'}
-        title="Reset personalisation?"
-        message="This restores the default extension learning. Your history stays."
-        confirmLabel="Reset"
-        onClose={() => setConfirm(null)}
-        onConfirm={() => {
-          useAppStore.getState().resetProfile();
-          showNotice('Personalisation reset.');
-        }}
-      />
-      <ConfirmSheet
-        visible={confirm === 'delete'}
-        title="Delete all data?"
-        message="This permanently removes every session and setting on this device."
-        confirmLabel="Delete everything"
-        destructive
-        onClose={() => setConfirm(null)}
-        onConfirm={() => void deleteAll()}
-      />
     </Screen>
   );
 }

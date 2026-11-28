@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -9,6 +9,7 @@ import { snapshot } from '@/core/timer';
 import { finishBlock, pauseBlock, resumeBlock, updateLabel } from '@/controller/focusController';
 import { getPermissionStatus } from '@/services/notifications';
 import { useActiveBlock, usePrefs, useRuntime, useSession } from '@/store/selectors';
+import { useSheet } from '@/store/sheetStore';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Banner } from '@/ui/Banner';
@@ -18,8 +19,6 @@ import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TimerRing, type RingPhase } from '@/ui/TimerRing';
-import { FinishSheet } from './FinishSheet';
-import { LabelSheet } from './LabelSheet';
 import { useTicker } from './useTicker';
 
 export function TimerScreen() {
@@ -30,8 +29,7 @@ export function TimerScreen() {
   const runtime = useRuntime();
   const session = useSession(runtime.sessionId);
   const now = useTicker(block !== null);
-  const [finishOpen, setFinishOpen] = useState(false);
-  const [labelOpen, setLabelOpen] = useState(false);
+  const { open, close } = useSheet();
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [dismissedId, setDismissedId] = useState<string | null>(null);
 
@@ -62,10 +60,19 @@ export function TimerScreen() {
   const overtime = snap?.phase === 'overtime';
   const finished = snap?.phase === 'done';
 
-  useBackHandler(true, () => {
-    setFinishOpen(true);
+  const openFinish = useCallback(() => {
+    open('finish', { onConfirm: () => void finishBlock() });
+  }, [open]);
+
+  const handleBack = useCallback(() => {
+    openFinish();
     return true;
-  });
+  }, [openFinish]);
+  useBackHandler(true, handleBack);
+
+  useEffect(() => {
+    if (finished) close();
+  }, [finished, close]);
 
   if (block === null || snap === null) return null;
 
@@ -77,7 +84,7 @@ export function TimerScreen() {
 
   const handleFinish = () => {
     if (overtime || finished) void finishBlock();
-    else setFinishOpen(true);
+    else openFinish();
   };
 
   const showDeniedBanner = permissionDenied && dismissedId !== block.id;
@@ -92,7 +99,12 @@ export function TimerScreen() {
             accessibilityRole="button"
             accessibilityLabel="Edit session label"
             hitSlop={12}
-            onPress={() => setLabelOpen(true)}
+            onPress={() =>
+              open('label', {
+                value: session?.label ?? '',
+                onSave: (label) => void updateLabel(label),
+              })
+            }
             style={{ backgroundColor: t.surfaceSubtle }}
             className="h-12 w-12 items-center justify-center rounded-full">
             <Icon name="more-horizontal" size={20} color={t.text} />
@@ -149,18 +161,6 @@ export function TimerScreen() {
           ) : null}
         </View>
       </View>
-
-      <FinishSheet
-        visible={finishOpen}
-        onClose={() => setFinishOpen(false)}
-        onConfirm={() => void finishBlock()}
-      />
-      <LabelSheet
-        visible={labelOpen}
-        value={session?.label ?? ''}
-        onClose={() => setLabelOpen(false)}
-        onSave={(label) => void updateLabel(label)}
-      />
     </Screen>
   );
 }

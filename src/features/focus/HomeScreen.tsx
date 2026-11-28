@@ -13,6 +13,7 @@ import { dailySummaries } from '@/core/stats';
 import { dayKey } from '@/core/time';
 import { startBlock } from '@/controller/focusController';
 import { useBlocks, usePrefs, useSessions } from '@/store/selectors';
+import { useSheet } from '@/store/sheetStore';
 import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
@@ -26,8 +27,6 @@ import { Text } from '@/ui/Text';
 import { TimerRing } from '@/ui/TimerRing';
 import { ToggleRow } from '@/ui/ToggleRow';
 import { useKeyboardHeight } from '@/ui/useKeyboardHeight';
-import { CustomDurationSheet } from './CustomDurationSheet';
-import { ExtensionInfoSheet } from './ExtensionInfoSheet';
 
 export function HomeScreen() {
   const { t } = useTheme();
@@ -40,8 +39,7 @@ export function HomeScreen() {
   const setDraftLabel = useUiStore((state) => state.setDraftLabel);
   const setDraftDuration = useUiStore((state) => state.setDraftDuration);
   const keyboard = useKeyboardHeight();
-  const [customOpen, setCustomOpen] = useState(false);
-  const [infoOpen, setInfoOpen] = useState(false);
+  const { open } = useSheet();
   const [now, setNow] = useState(0);
   const pulse = useSharedValue(0);
   const firstRender = useRef(true);
@@ -77,6 +75,17 @@ export function HomeScreen() {
     void startBlock({ durationMin: duration, label: draftLabel, continueSession: false });
   };
 
+  const openCustomDuration = () => {
+    open('customDuration', {
+      value: duration,
+      onSet: setDraftDuration,
+      onSetStart: (minutes) => {
+        setDraftDuration(minutes);
+        void startBlock({ durationMin: minutes, label: draftLabel, continueSession: false });
+      },
+    });
+  };
+
   return (
     <Screen scroll contentContainerStyle={{ paddingBottom: keyboard > 0 ? keyboard + 16 : 16 }}>
       <View className="gap-6 pb-4">
@@ -109,11 +118,18 @@ export function HomeScreen() {
             progress={0}
             phase="idle"
             accessibilityLabel={`Planned time ${formatClock(duration * MS.minute)}`}>
-            <Animated.View style={pulseStyle}>
-              <Text variant="timer" numeric adjustsFontSizeToFit>
-                {formatClock(duration * MS.minute)}
-              </Text>
-            </Animated.View>
+            <PressableScale
+              haptic
+              accessibilityRole="button"
+              accessibilityLabel={`Change duration, ${formatClock(duration * MS.minute)}`}
+              onPress={openCustomDuration}
+              style={{ padding: 12 }}>
+              <Animated.View style={pulseStyle}>
+                <Text variant="timer" numeric adjustsFontSizeToFit numberOfLines={1}>
+                  {formatClock(duration * MS.minute)}
+                </Text>
+              </Animated.View>
+            </PressableScale>
           </TimerRing>
         </View>
 
@@ -133,7 +149,7 @@ export function HomeScreen() {
                 : `${duration} min`
             }
             selected={!DURATION_PRESETS_MIN.some((minutes) => minutes === duration)}
-            onPress={() => setCustomOpen(true)}
+            onPress={openCustomDuration}
           />
         </View>
 
@@ -154,7 +170,7 @@ export function HomeScreen() {
               accessibilityRole="button"
               accessibilityLabel="About Surprise Extension"
               hitSlop={12}
-              onPress={() => setInfoOpen(true)}
+              onPress={() => open('extensionInfo', {})}
               className="h-12 w-12 items-center justify-center rounded-full">
               <Icon name="info" size={20} color={t.textSecondary} />
             </PressableScale>
@@ -169,17 +185,6 @@ export function HomeScreen() {
           </Text>
         ) : null}
       </View>
-
-      <CustomDurationSheet
-        visible={customOpen}
-        value={duration}
-        onClose={() => setCustomOpen(false)}
-        onSet={(minutes) => {
-          setDraftDuration(minutes);
-          setCustomOpen(false);
-        }}
-      />
-      <ExtensionInfoSheet visible={infoOpen} onClose={() => setInfoOpen(false)} />
     </Screen>
   );
 }

@@ -11,6 +11,7 @@ import { useHydrated, usePrefs } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
 import { OnboardingScreen } from '@/features/onboarding/OnboardingScreen';
+import { SheetHost } from '@/ui/SheetHost';
 import { Shell } from './Shell';
 
 export function AppGate() {
@@ -51,6 +52,7 @@ export function AppGate() {
   return (
     <View className="flex-1" onLayout={handleLayout}>
       {onboarded ? <Shell /> : <OnboardingScreen />}
+      <SheetHost />
     </View>
   );
 }
