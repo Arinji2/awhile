@@ -41,6 +41,7 @@ import { Icon } from '@/ui/Icon';
 import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
+import { ToggleRow } from '@/ui/ToggleRow';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -1108,6 +1109,16 @@ export function OnboardingScreen() {
                   </View>
                 ))}
               </View>
+
+              <Animated.View entering={enter(300)} className="gap-2">
+                <SectionLabel>Completion</SectionLabel>
+                <ToggleRow
+                  label="Completion tune"
+                  sublabel="Play a short, happy tune when a block ends."
+                  value={prefs.sound}
+                  onValueChange={(sound) => useAppStore.getState().patchPrefs({ sound })}
+                />
+              </Animated.View>
 
               <Animated.View entering={enter(380)} className="gap-2">
                 <View className="flex-row gap-2">

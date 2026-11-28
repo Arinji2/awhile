@@ -331,7 +331,8 @@ export function SettingsScreen() {
           <Section title="Alerts">
             <GroupedCard>
               <FlatSwitchRow
-                label="Completion sound"
+                label="Completion tune"
+                sublabel="Play a short, happy tune when a block ends."
                 value={prefs.sound}
                 onValueChange={(sound) => patch({ sound })}
               />

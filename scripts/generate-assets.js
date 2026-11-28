@@ -170,23 +170,29 @@ function writeWav(name, samples, sampleRate) {
 
 function makeChime() {
   const sampleRate = 44100;
-  const duration = 1.1;
+  const duration = 1.25;
   const length = Math.floor(sampleRate * duration);
   const samples = new Float32Array(length);
+  // A short, light C-major bounce: do-mi-sol-do, then a playful two-note tail.
   const notes = [
-    { freq: 659.25, start: 0 },
-    { freq: 880.0, start: 0.22 },
+    { freq: 523.25, start: 0.0, end: 0.14 },
+    { freq: 659.25, start: 0.14, end: 0.28 },
+    { freq: 783.99, start: 0.28, end: 0.44 },
+    { freq: 1046.5, start: 0.44, end: 0.72 },
+    { freq: 783.99, start: 0.76, end: 0.88 },
+    { freq: 1046.5, start: 0.92, end: 1.16 },
   ];
-  const tau = 0.25;
-  const attack = 0.008;
-  const amplitude = 0.35;
+  const tau = 0.1;
+  const attack = 0.006;
+  const amplitude = 0.24;
   for (const note of notes) {
     const startSample = Math.floor(note.start * sampleRate);
-    for (let i = startSample; i < length; i += 1) {
+    const endSample = Math.floor(note.end * sampleRate);
+    for (let i = startSample; i < endSample && i < length; i += 1) {
       const t = (i - startSample) / sampleRate;
       const env = (t < attack ? t / attack : 1) * Math.exp(-t / tau);
       const fundamental = Math.sin(2 * Math.PI * note.freq * t);
-      const partial = Math.sin(2 * Math.PI * note.freq * 2 * t) * 0.15;
+      const partial = Math.sin(2 * Math.PI * note.freq * 2 * t) * 0.12;
       samples[i] += amplitude * env * (fundamental + partial);
     }
   }
