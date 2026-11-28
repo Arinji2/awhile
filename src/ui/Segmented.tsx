@@ -44,7 +44,7 @@ export function Segmented<T extends string>({
             disabled={disabled}
             onPress={() => onChange(option.value)}
             style={{
-              backgroundColor: selected ? t.accent : 'transparent',
+              backgroundColor: selected ? t.primaryFill : 'transparent',
               borderColor: selected ? t.inversePrimary : 'transparent',
               borderBottomWidth: selected ? 2 : 0,
             }}

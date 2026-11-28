@@ -6,20 +6,17 @@ import Animated, {
   withDelay,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Line, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
 
 import { MS } from '@/core/constants';
 import { formatDuration } from '@/core/format';
-import { weekSeries, type DailyMap, type WeekEntry } from '@/core/stats';
+import { weekSeries, type DailyMap } from '@/core/stats';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Text } from '@/ui/Text';
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
-
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-const focusOf = (entry: WeekEntry): number => entry.summary.focusMs;
 
 interface BarProps {
   x: number;
@@ -27,13 +24,12 @@ interface BarProps {
   height: number;
   bottom: number;
   index: number;
-  isToday: boolean;
   fill: string;
   stroke: string;
-  marker?: string;
+  strokeWidth: number;
 }
 
-function Bar({ x, width, height, bottom, index, isToday, fill, stroke, marker }: BarProps) {
+function Bar({ x, width, height, bottom, index, fill, stroke, strokeWidth }: BarProps) {
   const reduced = useReducedMotionPref();
   const progress = useSharedValue(0);
 
@@ -47,36 +43,16 @@ function Bar({ x, width, height, bottom, index, isToday, fill, stroke, marker }:
   });
 
   return (
-    <>
-      <AnimatedRect
-        x={x}
-        width={width}
-        rx={6}
-        ry={6}
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={isToday ? 2 : 0}
-        animatedProps={animatedProps}
-      />
-      {marker ? (
-        <Circle
-          cx={x + width / 2}
-          cy={bottom - height - 8}
-          r={3.5}
-          fill={marker}
-          opacity={reduced ? 1 : 0.9}
-        />
-      ) : null}
-    </>
-  );
-}
-
-function LegendDot({ color, label }: { color: string; label: string }) {
-  return (
-    <View className="flex-row items-center gap-1">
-      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
-      <Text variant="micro">{label}</Text>
-    </View>
+    <AnimatedRect
+      x={x}
+      width={width}
+      rx={width / 2}
+      ry={width / 2}
+      fill={fill}
+      stroke={stroke}
+      strokeWidth={strokeWidth}
+      animatedProps={animatedProps}
+    />
   );
 }
 
@@ -96,22 +72,29 @@ export function WeekChart({ daily, weekStart, todayKey, selected, onSelect }: We
   const bottom = 142;
   const top = 12;
   const plotHeight = bottom - top;
-  const barWidth = 26;
+  const barWidth = 30;
   const column = width / 7;
   const entries = weekSeries(daily, weekStart);
-  const maxMs = Math.max(MS.minute * 30, ...entries.map(focusOf));
-
-  let peakIndex = -1;
-  entries.forEach((entry, index) => {
-    if (peakIndex === -1 || focusOf(entry) > focusOf(entries[peakIndex] ?? entry)) {
-      if (focusOf(entry) > 0) peakIndex = index;
-    }
-  });
+  const focusOf = (dayKey: string) => daily.get(dayKey)?.focusMs ?? 0;
+  const totalMs = entries.reduce((sum, entry) => sum + focusOf(entry.dayKey), 0);
+  const maxMs = Math.max(MS.minute * 30, ...entries.map((entry) => focusOf(entry.dayKey)));
 
   return (
     <View style={{ width }}>
-      <View>
-        <Svg width={width} height={chartHeight + 40}>
+      <View className="flex-row items-center justify-between">
+        <Text variant="meta" color={t.accent}>
+          {selected !== null && entries[selected]
+            ? `${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][selected] ?? ''} · ${formatDuration(
+                focusOf(entries[selected]?.dayKey ?? '')
+              )} · ${daily.get(entries[selected]?.dayKey ?? '')?.blockCount ?? 0} blocks`
+            : 'Tap a day to inspect'}
+        </Text>
+        <Text variant="micro" color={t.textSecondary}>
+          {formatDuration(totalMs)} total
+        </Text>
+      </View>
+      <View className="mt-2">
+        <Svg width={width} height={chartHeight + 24}>
           {[0, 0.5, 1].map((fraction) => {
             const y = bottom - fraction * plotHeight;
             return (
@@ -128,20 +111,12 @@ export function WeekChart({ daily, weekStart, todayKey, selected, onSelect }: We
             );
           })}
           {entries.map((entry, index) => {
-            const focusMs = focusOf(entry);
-            const barHeight = focusMs > 0 ? (focusMs / maxMs) * plotHeight : 4;
+            const focusMs = focusOf(entry.dayKey);
+            const active = focusMs > 0;
+            const selectedDay = selected === index;
+            const today = entry.dayKey === todayKey;
+            const barHeight = active ? Math.max(8, (focusMs / maxMs) * plotHeight) : 8;
             const x = column * index + (column - barWidth) / 2;
-            const isToday = entry.dayKey === todayKey;
-            const isSelected = selected === index;
-            const isPeak = index === peakIndex && !isSelected;
-            const fill = isSelected
-              ? t.accent
-              : isPeak
-                ? t.accentSecondary
-                : focusMs > 0
-                  ? t.surfaceVariant
-                  : t.surfaceHighest;
-            const marker = isSelected ? t.brandApricot : isPeak ? t.accentSecondary : undefined;
             return (
               <Bar
                 key={`bar-${entry.dayKey}`}
@@ -150,41 +125,23 @@ export function WeekChart({ daily, weekStart, todayKey, selected, onSelect }: We
                 height={barHeight}
                 bottom={bottom}
                 index={index}
-                isToday={isToday}
-                fill={fill}
-                stroke={isToday ? t.secondaryContainer : 'none'}
-                marker={marker}
+                fill={active ? (selectedDay ? t.accent : t.surfaceVariant) : t.surfaceHighest}
+                stroke={selectedDay || today ? t.secondaryContainer : 'none'}
+                strokeWidth={selectedDay || today ? 2 : 0}
               />
-            );
-          })}
-          {entries.map((entry, index) => {
-            return (
-              <SvgText
-                key={`label-${entry.dayKey}`}
-                x={column * index + column / 2}
-                y={chartHeight + 12}
-                fill={
-                  selected === index
-                    ? t.accent
-                    : entry.dayKey === todayKey
-                      ? t.text
-                      : t.textSecondary
-                }
-                fontSize={11}
-                textAnchor="middle">
-                {DAY_LABELS[index] ?? ''}
-              </SvgText>
             );
           })}
           {entries.map((entry, index) => (
             <SvgText
-              key={`value-${entry.dayKey}`}
+              key={`label-${entry.dayKey}`}
               x={column * index + column / 2}
-              y={chartHeight + 28}
-              fill={t.textSecondary}
-              fontSize={10}
+              y={chartHeight + 12}
+              fill={
+                selected === index ? t.accent : entry.dayKey === todayKey ? t.text : t.textSecondary
+              }
+              fontSize={11}
               textAnchor="middle">
-              {focusOf(entry) > 0 ? formatDuration(focusOf(entry)) : '—'}
+              {DAY_LABELS[index] ?? ''}
             </SvgText>
           ))}
         </Svg>
@@ -193,27 +150,13 @@ export function WeekChart({ daily, weekStart, todayKey, selected, onSelect }: We
             <Pressable
               key={`hit-${entry.dayKey}`}
               accessibilityRole="button"
-              accessibilityLabel={`${DAY_LABELS[index] ?? ''} ${formatDuration(focusOf(entry))}`}
+              accessibilityLabel={`${DAY_LABELS[index] ?? ''} ${formatDuration(focusOf(entry.dayKey))}`}
               accessibilityState={{ selected: selected === index }}
               onPress={() => onSelect(index)}
               className="flex-1"
             />
           ))}
         </View>
-      </View>
-      <View className="mt-2 flex-row items-center justify-center gap-4">
-        <LegendDot color={t.accent} label="Selected" />
-        <LegendDot color={t.accentSecondary} label="Peak" />
-        <LegendDot color={t.surfaceHighest} label="Rest" />
-      </View>
-      <View className="mt-2 min-h-6">
-        {selected !== null && entries[selected] ? (
-          <Text variant="meta" color={t.text}>
-            {`${DAY_LABELS[selected] ?? ''} · ${formatDuration(
-              daily.get(entries[selected]?.dayKey ?? '')?.focusMs ?? 0
-            )} · ${daily.get(entries[selected]?.dayKey ?? '')?.blockCount ?? 0} blocks`}
-          </Text>
-        ) : null}
       </View>
     </View>
   );

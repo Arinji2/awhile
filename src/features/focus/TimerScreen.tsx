@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import Animated, {
+  Easing,
+  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
+  withRepeat,
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
@@ -93,6 +96,8 @@ export function TimerScreen() {
 
   const ringPop = useSharedValue(1);
   const dim = useSharedValue(0);
+  const aura = useSharedValue(0.95);
+  const starPulse = useSharedValue(1);
 
   useEffect(() => {
     if (reduced || blockId === null) {
@@ -110,8 +115,32 @@ export function TimerScreen() {
     dim.value = reduced ? target : withTiming(target, { duration: 150 });
   }, [paused, reduced, dim]);
 
+  useEffect(() => {
+    if (reduced) {
+      aura.value = 1;
+      starPulse.value = 1;
+      return;
+    }
+    aura.value = withRepeat(
+      withTiming(1.06, { duration: 4000, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true
+    );
+    starPulse.value = withRepeat(
+      withTiming(1.12, { duration: 1800, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true
+    );
+    return () => {
+      cancelAnimation(aura);
+      cancelAnimation(starPulse);
+    };
+  }, [reduced, aura, starPulse]);
+
   const ringPopStyle = useAnimatedStyle(() => ({ transform: [{ scale: ringPop.value }] }));
   const dimStyle = useAnimatedStyle(() => ({ opacity: 1 - dim.value }));
+  const auraStyle = useAnimatedStyle(() => ({ transform: [{ scale: aura.value }] }));
+  const starStyle = useAnimatedStyle(() => ({ transform: [{ scale: starPulse.value }] }));
 
   const openFinish = useCallback(() => {
     open('finish', { onConfirm: () => void finishBlock() });
@@ -195,17 +224,40 @@ export function TimerScreen() {
 
         <View className="flex-1 items-center justify-center">
           <View className="relative items-center justify-center">
-            <View
+            <Animated.View
               pointerEvents="none"
-              style={{
-                position: 'absolute',
-                width: ringSize * 0.92,
-                height: ringSize * 0.92,
-                borderRadius: ringSize * 0.46,
-                backgroundColor: t.secondaryContainer,
-                opacity: 0.16,
-              }}
-            />
+              style={[
+                StyleSheet.absoluteFill,
+                auraStyle,
+                { alignItems: 'center', justifyContent: 'center' },
+              ]}>
+              <View
+                style={{
+                  width: ringSize * 0.88,
+                  height: ringSize * 0.88,
+                  borderRadius: ringSize * 0.44,
+                  backgroundColor: t.secondaryContainer,
+                  opacity: 0.18,
+                }}
+              />
+            </Animated.View>
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                auraStyle,
+                { alignItems: 'center', justifyContent: 'center' },
+              ]}>
+              <View
+                style={{
+                  width: ringSize * 0.72,
+                  height: ringSize * 0.72,
+                  borderRadius: ringSize * 0.36,
+                  backgroundColor: t.brandPine,
+                  opacity: 0.14,
+                }}
+              />
+            </Animated.View>
             <Animated.View style={ringPopStyle}>
               <TimerRing
                 size={ringSize}
@@ -228,9 +280,40 @@ export function TimerScreen() {
         <View className="gap-3 pb-10">
           <View
             className="mb-1 h-10 flex-row items-center justify-center gap-2 self-center rounded-full border px-4"
-            style={{ backgroundColor: t.accentSoft, borderColor: t.outlineVariant }}>
-            <Icon name="star" size={18} color={t.accentSecondary} />
-            <Text variant="meta" color={t.textSecondary}>
+            style={{
+              backgroundColor: block.extensionEnabled
+                ? t.isDark
+                  ? 'rgba(155, 59, 0, 0.25)'
+                  : 'rgba(253, 132, 74, 0.22)'
+                : t.surfaceContainer,
+              borderColor: block.extensionEnabled
+                ? t.isDark
+                  ? 'rgba(255, 181, 150, 0.30)'
+                  : 'rgba(253, 132, 74, 0.45)'
+                : t.outlineVariant,
+            }}>
+            <Animated.View style={starStyle}>
+              <Icon
+                name="star"
+                size={18}
+                color={
+                  block.extensionEnabled
+                    ? t.isDark
+                      ? t.accentSecondary
+                      : t.onSecondaryContainer
+                    : t.textSecondary
+                }
+              />
+            </Animated.View>
+            <Text
+              variant="meta"
+              color={
+                block.extensionEnabled
+                  ? t.isDark
+                    ? t.accentSecondary
+                    : t.onSecondaryContainer
+                  : t.textSecondary
+              }>
               {block.extensionEnabled ? 'Surprise on' : 'Surprise off'}
             </Text>
           </View>

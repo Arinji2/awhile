@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
@@ -48,7 +49,7 @@ function BrandMark({ size = 24 }: { size?: number }) {
         strokeWidth={3.2}
         strokeLinecap="round"
       />
-      <Circle cx={22} cy={9} r={2.5} fill={t.brandApricot} />
+      <Circle cx={21.5} cy={7.5} r={2.5} fill={t.brandApricot} />
     </Svg>
   );
 }
@@ -66,18 +67,28 @@ function SectionLabel({ children }: { children: string }) {
   );
 }
 
+type ChipKind = 'apricot' | 'surface' | 'outline';
+
 function FloatingChip({
   label,
   top,
   left,
   delay,
-  apricot = false,
+  width,
+  height,
+  kind,
+  font,
+  fontSize,
 }: {
   label: string;
   top: number;
   left: number;
   delay: number;
-  apricot?: boolean;
+  width: number;
+  height: number;
+  kind: ChipKind;
+  font: 'mono' | 'sans';
+  fontSize: number;
 }) {
   const { t } = useTheme();
   const reduced = useReducedMotionPref();
@@ -89,15 +100,23 @@ function FloatingChip({
       float.value = 0;
       return;
     }
-    float.value = withRepeat(
-      withTiming(5, { duration: 3000, easing: Easing.inOut(Easing.sin) }),
-      -1,
-      true
+    float.value = withDelay(
+      delay,
+      withRepeat(withTiming(5, { duration: 3000, easing: Easing.inOut(Easing.sin) }), -1, true)
     );
     return () => cancelAnimation(float);
   }, [reduced, float, delay]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: -float.value }] }));
+
+  const background =
+    kind === 'apricot'
+      ? t.secondaryContainer
+      : kind === 'surface'
+        ? t.surfaceVariant
+        : t.surfaceLowest;
+  const color =
+    kind === 'apricot' ? t.onSecondaryContainer : kind === 'surface' ? t.accent : t.text;
 
   return (
     <Animated.View
@@ -107,16 +126,24 @@ function FloatingChip({
           position: 'absolute',
           top,
           left,
-          height: 26,
-          borderRadius: 13,
-          backgroundColor: apricot ? t.secondaryContainer : t.surfaceVariant,
-          borderColor: apricot ? t.outlineVariant : t.outlineVariant,
-          borderWidth: 1,
+          width,
+          height,
+          borderRadius: height / 2,
+          backgroundColor: background,
+          borderWidth: kind === 'outline' ? 1 : 0,
+          borderColor: t.outlineVariant,
           paddingHorizontal: 10,
           justifyContent: 'center',
         },
       ]}>
-      <Text variant="micro" color={apricot ? t.onSecondaryContainer : t.accent}>
+      <Text
+        variant="micro"
+        color={color}
+        style={{
+          fontFamily: font === 'mono' ? 'SplineSansMono-600' : 'InstrumentSans-600',
+          fontSize,
+          letterSpacing: 0,
+        }}>
         {label}
       </Text>
     </Animated.View>
@@ -127,17 +154,21 @@ function IntroHero() {
   const { t } = useTheme();
   const reduced = useReducedMotionPref();
   const orbit = useSharedValue(0);
+  const reverse = useSharedValue(360);
   const breathe = useSharedValue(1);
 
   useEffect(() => {
     if (reduced) {
       cancelAnimation(orbit);
+      cancelAnimation(reverse);
       cancelAnimation(breathe);
       orbit.value = 0;
+      reverse.value = 0;
       breathe.value = 1;
       return;
     }
     orbit.value = withRepeat(withTiming(360, { duration: 14_000, easing: Easing.linear }), -1);
+    reverse.value = withRepeat(withTiming(0, { duration: 20_000, easing: Easing.linear }), -1);
     breathe.value = withRepeat(
       withTiming(1.05, { duration: 3400, easing: Easing.inOut(Easing.sin) }),
       -1,
@@ -145,105 +176,157 @@ function IntroHero() {
     );
     return () => {
       cancelAnimation(orbit);
+      cancelAnimation(reverse);
       cancelAnimation(breathe);
     };
-  }, [reduced, orbit, breathe]);
+  }, [reduced, orbit, reverse, breathe]);
 
   const orbitStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${orbit.value}deg` }] }));
+  const reverseStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${reverse.value}deg` }] }));
   const coreStyle = useAnimatedStyle(() => ({ transform: [{ scale: breathe.value }] }));
 
   return (
     <View
-      className="w-full items-center justify-center rounded-3xl border py-5"
-      style={{
-        height: 148,
-        backgroundColor: t.surfaceLow,
-        borderColor: t.outlineVariant,
-        overflow: 'hidden',
-      }}>
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          top: -32,
-          right: -32,
-          width: 128,
-          height: 128,
-          borderRadius: 64,
-          backgroundColor: t.secondaryContainer,
-          opacity: 0.2,
-        }}
-      />
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          bottom: -32,
-          left: -32,
-          width: 128,
-          height: 128,
-          borderRadius: 64,
-          backgroundColor: t.surfaceVariant,
-          opacity: 0.5,
-        }}
-      />
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          orbitStyle,
-          {
-            position: 'absolute',
-            width: 120,
-            height: 120,
-            borderRadius: 60,
-            borderWidth: 1,
-            borderColor: t.outlineVariant,
-          },
-        ]}>
+      className="w-full items-center justify-center rounded-3xl border px-4 py-5"
+      style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant, overflow: 'hidden' }}>
+      <View style={{ width: 260, height: 148, alignItems: 'center', justifyContent: 'center' }}>
         <View
+          pointerEvents="none"
           style={{
             position: 'absolute',
-            top: -3,
-            left: 58,
-            width: 6,
-            height: 6,
-            borderRadius: 3,
-            backgroundColor: t.brandApricot,
+            top: -32,
+            right: -32,
+            width: 128,
+            height: 128,
+            borderRadius: 64,
+            backgroundColor: t.secondaryContainer,
+            opacity: 0.2,
           }}
         />
-      </Animated.View>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          coreStyle,
-          {
-            width: 72,
-            height: 72,
-            borderRadius: 36,
-            backgroundColor: t.surfaceLowest,
-            borderColor: t.outlineVariant,
-            borderWidth: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-          },
-        ]}>
-        <Svg width={72} height={72} viewBox="0 0 72 72" fill="none">
-          <Circle cx={36} cy={36} r={28} stroke={t.surfaceVariant} strokeWidth={4} />
-          <Path
-            d="M55.5 36A19.5 19.5 0 1 1 44.5 18.1"
-            stroke={t.accent}
-            strokeWidth={4}
-            strokeLinecap="round"
-          />
-          <Circle cx={52.5} cy={25.5} r={3} fill={t.brandApricot} />
-        </Svg>
-        <Text variant="mono" style={{ position: 'absolute', fontSize: 13 }}>
-          25:00
-        </Text>
-      </Animated.View>
-      <FloatingChip label="+5s?" top={16} left={20} delay={0} apricot />
-      <FloatingChip label="No buzz" top={100} left={188} delay={800} />
-      <FloatingChip label="Local" top={104} left={24} delay={1400} />
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: -32,
+            left: -32,
+            width: 128,
+            height: 128,
+            borderRadius: 64,
+            backgroundColor: t.brandPine,
+            opacity: 0.15,
+          }}
+        />
+
+        <Animated.View
+          pointerEvents="none"
+          style={[orbitStyle, { position: 'absolute', left: 60, top: 4, width: 140, height: 140 }]}>
+          <Svg width={140} height={140} viewBox="0 0 140 140" fill="none">
+            <Circle
+              cx={70}
+              cy={70}
+              r={60}
+              stroke={t.outlineVariant}
+              strokeWidth={1.5}
+              strokeDasharray="5 6"
+              fill="none"
+            />
+            <Circle cx={112} cy={27} r={5.5} fill={t.brandApricot} />
+            <Circle cx={28} cy={113} r={4} fill="#90D4B9" />
+          </Svg>
+        </Animated.View>
+
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            reverseStyle,
+            { position: 'absolute', left: 78, top: 22, width: 104, height: 104 },
+          ]}>
+          <Svg width={104} height={104} viewBox="0 0 104 104" fill="none">
+            <Circle
+              cx={52}
+              cy={52}
+              r={46}
+              stroke={t.surfaceVariant}
+              strokeWidth={1.5}
+              strokeDasharray="10 8"
+              fill="none"
+            />
+          </Svg>
+        </Animated.View>
+
+        <Animated.View
+          pointerEvents="none"
+          style={[coreStyle, { position: 'absolute', left: 94, top: 38, width: 72, height: 72 }]}>
+          <Svg width={72} height={72} viewBox="0 0 72 72" fill="none">
+            <Circle
+              cx={36}
+              cy={36}
+              r={35}
+              fill={t.surfaceLowest}
+              stroke={t.surfaceVariant}
+              strokeWidth={1.5}
+            />
+            <Path
+              d="M64 36A28 28 0 1 1 49 11.2"
+              stroke={t.accent}
+              strokeWidth={5}
+              strokeLinecap="round"
+              fill="none"
+            />
+            <Circle cx={57} cy={16} r={3.5} fill={t.brandApricot} />
+          </Svg>
+          <View
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: 0,
+              bottom: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Text
+              variant="mono"
+              style={{ fontFamily: 'SplineSansMono-600', fontSize: 13, letterSpacing: 0 }}>
+              25:00
+            </Text>
+          </View>
+        </Animated.View>
+
+        <FloatingChip
+          label="+5s?"
+          top={24}
+          left={14}
+          delay={0}
+          width={58}
+          height={26}
+          kind="apricot"
+          font="mono"
+          fontSize={11}
+        />
+        <FloatingChip
+          label="No buzz"
+          top={92}
+          left={188}
+          delay={800}
+          width={60}
+          height={26}
+          kind="surface"
+          font="sans"
+          fontSize={11}
+        />
+        <FloatingChip
+          label="Local"
+          top={96}
+          left={20}
+          delay={1400}
+          width={48}
+          height={24}
+          kind="outline"
+          font="sans"
+          fontSize={10}
+        />
+      </View>
     </View>
   );
 }
@@ -288,36 +371,44 @@ function GuardRail({
   caption,
   bars,
   warm = false,
+  vertical = false,
 }: {
   icon: IconName;
   label: string;
   caption: string;
-  bars: number[];
+  bars: readonly number[];
   warm?: boolean;
+  vertical?: boolean;
 }) {
   const { t } = useTheme();
+  const colors = warm
+    ? [t.accentSecondary, t.accent, t.accentSecondary, t.outlineVariant]
+    : [t.accent, t.accent, t.outlineVariant];
   return (
     <View
       className="flex-1 gap-2 rounded-3xl border p-3"
       style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
-      <View className="flex-row items-center gap-2">
+      <View className="flex-row items-center justify-between">
         <Icon name={icon} size={18} color={warm ? t.accentSecondary : t.accent} />
         <Text variant="micro" color={warm ? t.accentSecondary : t.accent}>
           {label}
         </Text>
       </View>
-      <Text variant="meta" color={t.textSecondary}>
+      <Text variant="meta" color={t.text}>
         {caption}
       </Text>
-      <View className="flex-row gap-1 pt-1">
+      <View
+        className={vertical ? 'items-end gap-1' : 'flex-row gap-1 pt-1'}
+        style={{ height: vertical ? 10 : undefined }}>
         {bars.map((height, index) => (
           <View
             key={index}
             style={{
-              flex: 1,
-              height: 6,
+              width: vertical ? 8 : undefined,
+              flex: vertical ? undefined : 1,
+              height,
               borderRadius: 3,
-              backgroundColor: index === 2 ? t.outlineVariant : warm ? t.accentSecondary : t.accent,
+              backgroundColor: colors[index] ?? t.outlineVariant,
             }}
           />
         ))}
@@ -326,8 +417,41 @@ function GuardRail({
   );
 }
 
+function previewTokens(choice: ThemeChoice) {
+  if (choice === 'system') {
+    return {
+      background: TOKENS.light.surfaceContainer,
+      border: TOKENS.light.outlineVariant,
+      accent: TOKENS.light.accent,
+      dot: TOKENS.light.brandApricot,
+    };
+  }
+  if (choice === 'dark') {
+    return {
+      background: TOKENS.dark.surfaceContainer,
+      border: TOKENS.dark.outlineVariant,
+      accent: TOKENS.dark.accent,
+      dot: TOKENS.dark.brandApricot,
+    };
+  }
+  if (choice === 'colorful') {
+    return {
+      background: TOKENS.colorful.accentSoft,
+      border: TOKENS.colorful.border,
+      accent: TOKENS.colorful.accent,
+      dot: TOKENS.colorful.brandPine,
+    };
+  }
+  return {
+    background: TOKENS.light.surfaceLowest,
+    border: TOKENS.light.outlineVariant,
+    accent: TOKENS.light.accent,
+    dot: TOKENS.light.brandApricot,
+  };
+}
+
 function ThemePreview({ choice }: { choice: ThemeChoice }) {
-  const tokens = TOKENS[choice === 'system' ? 'light' : choice];
+  const tokens = previewTokens(choice);
   return (
     <View
       className="h-24 w-full justify-between rounded-2xl border p-2"
@@ -339,7 +463,7 @@ function ThemePreview({ choice }: { choice: ThemeChoice }) {
           strokeWidth={3.5}
           strokeLinecap="round"
         />
-        <Circle cx={29} cy={11} r={2.5} fill={tokens.brandApricot} />
+        <Circle cx={29} cy={11} r={2.5} fill={tokens.dot} />
       </Svg>
       <View style={{ height: 16, borderRadius: 8, backgroundColor: tokens.accent }} />
     </View>
@@ -395,169 +519,197 @@ export function OnboardingScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
         className="flex-1">
-        <View style={{ width }} className="flex-1 gap-5 px-6 pb-8 pt-8">
-          <Animated.View entering={enter(0)} className="flex-row items-center justify-between">
-            <View className="flex-row items-center gap-2">
-              <BrandMark />
-              <Text variant="heading">awhile</Text>
-            </View>
-            <View
-              className="h-7 flex-row items-center gap-1 rounded-full px-3"
-              style={{ backgroundColor: t.surfaceContainer }}>
-              <Icon name="star" size={14} color={t.accentSecondary} />
-              <Text variant="micro" color={t.textSecondary}>
-                Focus timer
-              </Text>
-            </View>
-          </Animated.View>
-
-          <Animated.View entering={enter(60)}>
-            <IntroHero />
-          </Animated.View>
-
-          <Animated.View entering={enter(120)} className="gap-1">
-            <Text variant="title">Focus now. A little longer later.</Text>
-            <Text variant="meta" color={t.textSecondary}>
-              Awhile is a personal timer. Each block secretly picks a random amount of extra time —
-              you can&apos;t see it, and nothing happens at your planned end.
-            </Text>
-            <Text variant="meta" color={t.textSecondary}>
-              Only the final total is revealed when the block finishes.
-            </Text>
-          </Animated.View>
-
-          <Animated.View entering={enter(180)} className="gap-3">
-            <View className="flex-row items-center justify-between">
-              <Text variant="micro" uppercase color={t.accent}>
-                How a block works
-              </Text>
-              <Text variant="micro" color={t.accentSecondary}>
-                1 cue at true end
-              </Text>
-            </View>
-            <View
-              className="gap-2 rounded-3xl border p-4"
-              style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
-              <View className="flex-row gap-2">
-                <BlockStep icon="clock" value="25:00" caption="You pick" tone="neutral" />
-                <BlockStep icon="shuffle" value="+? min" caption="Hidden" tone="surprise" />
-                <BlockStep icon="check-circle" value="29:00" caption="Revealed" tone="reveal" />
-              </View>
-            </View>
-          </Animated.View>
-
-          <Animated.View entering={enter(240)} className="flex-row gap-2">
-            <GuardRail
-              icon="shield"
-              label="Capped"
-              caption="Firm max & hard stop"
-              bars={[1, 1, 0]}
-            />
-            <GuardRail
-              icon="bar-chart-2"
-              label="Adapts"
-              caption="Learns your rhythm"
-              bars={[1, 1, 1, 0]}
-              warm
-            />
-          </Animated.View>
-        </View>
-
-        <View style={{ width }} className="flex-1 gap-5 px-6 pb-8 pt-10">
-          <Animated.View entering={enter(0)} className="flex-row items-start justify-between">
-            <View className="gap-1">
-              <Text variant="title">Pick a look.</Text>
-              <Text variant="meta" color={t.textSecondary}>
-                Change it any time in Settings.
-              </Text>
-            </View>
-            <View className="flex-row -space-x-2" pointerEvents="none">
-              <View
-                className="h-7 w-7 rounded-full border-2"
-                style={{ backgroundColor: t.accent, borderColor: t.background }}
-              />
-              <View
-                className="h-7 w-7 rounded-full border-2"
-                style={{ backgroundColor: t.secondaryContainer, borderColor: t.background }}
-              />
-              <View
-                className="h-7 w-7 rounded-full border-2"
-                style={{ backgroundColor: t.surfaceVariant, borderColor: t.background }}
-              />
-            </View>
-          </Animated.View>
-
-          <Animated.View entering={enter(60)}>
-            <SectionLabel>Appearance</SectionLabel>
-          </Animated.View>
-
-          <View className="gap-3">
-            {THEME_ROWS.map((row, rowIndex) => (
-              <View key={rowIndex} className="flex-row gap-3">
-                {row.map((item, index) => {
-                  const selected = prefs.theme === item.key;
-                  return (
-                    <Animated.View
-                      key={item.key}
-                      entering={enter(120 + (rowIndex * 2 + index) * 60)}
-                      className="flex-1">
-                      <PressableScale
-                        haptic
-                        accessibilityRole="radio"
-                        accessibilityLabel={item.label}
-                        accessibilityState={{ selected }}
-                        onPress={() => useAppStore.getState().patchPrefs({ theme: item.key })}
-                        style={{
-                          backgroundColor: selected ? t.surfaceVariant : t.surfaceLowest,
-                          borderColor: selected ? t.accent : t.outlineVariant,
-                          borderWidth: selected ? 2 : 1,
-                        }}
-                        className="gap-2 rounded-3xl p-3">
-                        <View className="flex-row items-center justify-between">
-                          <Icon
-                            name={item.icon}
-                            size={18}
-                            color={selected ? t.accent : t.textSecondary}
-                          />
-                          {selected ? (
-                            <View
-                              className="h-5 w-5 items-center justify-center rounded-full"
-                              style={{ backgroundColor: t.accent }}>
-                              <Icon name="check" size={14} color={t.onAccent} />
-                            </View>
-                          ) : null}
-                        </View>
-                        <ThemePreview choice={item.key} />
-                        <Text variant="label" color={selected ? t.accent : t.text}>
-                          {item.label}
-                        </Text>
-                      </PressableScale>
-                    </Animated.View>
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-
-          <Animated.View entering={enter(380)} className="gap-2">
-            <View className="flex-row gap-2">
-              {[
-                { icon: 'user-x' as const, label: 'No account' },
-                { icon: 'eye-off' as const, label: 'No tracking' },
-                { icon: 'download' as const, label: 'JSON export' },
-              ].map((item) => (
+        <View style={{ width }} className="flex-1">
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingHorizontal: 24,
+              paddingTop: 32,
+              paddingBottom: 24,
+            }}>
+            <View className="gap-5">
+              <Animated.View entering={enter(0)} className="flex-row items-center justify-between">
+                <View className="flex-row items-center gap-2">
+                  <BrandMark />
+                  <Text variant="heading">awhile</Text>
+                </View>
                 <View
-                  key={item.label}
-                  className="flex-1 items-center gap-1 rounded-2xl border p-2"
-                  style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
-                  <Icon name={item.icon} size={18} color={t.accent} />
-                  <Text variant="micro" color={t.textSecondary}>
-                    {item.label}
+                  className="h-7 flex-row items-center gap-1 rounded-full px-3"
+                  style={{
+                    backgroundColor: t.isDark ? t.accentSoft : 'rgba(253, 132, 74, 0.25)',
+                  }}>
+                  <Icon
+                    name="star"
+                    size={14}
+                    color={t.isDark ? t.accentSecondary : t.onSecondaryContainer}
+                  />
+                  <Text
+                    variant="micro"
+                    color={t.isDark ? t.accentSecondary : t.onSecondaryContainer}>
+                    Focus timer
                   </Text>
                 </View>
-              ))}
+              </Animated.View>
+
+              <Animated.View entering={enter(60)}>
+                <IntroHero />
+              </Animated.View>
+
+              <Animated.View entering={enter(120)} className="gap-2">
+                <Text variant="title">Focus now. A little longer later.</Text>
+                <Text variant="meta" color={t.textSecondary}>
+                  A calm timer that quietly stretches your streak—revealed only at the end.
+                </Text>
+              </Animated.View>
+
+              <Animated.View entering={enter(180)}>
+                <View
+                  className="gap-3 rounded-3xl border p-4"
+                  style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
+                  <View className="flex-row items-center justify-between">
+                    <Text variant="micro" uppercase color={t.accent}>
+                      How a block works
+                    </Text>
+                    <Text variant="micro" color={t.accentSecondary}>
+                      1 cue at true end
+                    </Text>
+                  </View>
+                  <View className="flex-row gap-2">
+                    <BlockStep icon="clock" value="25:00" caption="You pick" tone="neutral" />
+                    <BlockStep icon="shuffle" value="+? min" caption="Hidden" tone="surprise" />
+                    <BlockStep icon="star" value="29:00" caption="Revealed" tone="reveal" />
+                  </View>
+                </View>
+              </Animated.View>
+
+              <Animated.View entering={enter(240)} className="flex-row gap-2">
+                <GuardRail
+                  icon="shield"
+                  label="Capped"
+                  caption="Firm max & hard stop"
+                  bars={[6, 6, 6]}
+                />
+                <GuardRail
+                  icon="bar-chart-2"
+                  label="Adapts"
+                  caption="Learns your rhythm"
+                  bars={[6, 10, 8, 4]}
+                  warm
+                  vertical
+                />
+              </Animated.View>
             </View>
-          </Animated.View>
+          </ScrollView>
+        </View>
+
+        <View style={{ width }} className="flex-1">
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingHorizontal: 24,
+              paddingTop: 40,
+              paddingBottom: 24,
+            }}>
+            <View className="gap-5">
+              <Animated.View entering={enter(0)} className="flex-row items-start justify-between">
+                <View className="gap-1">
+                  <Text variant="title">Pick a look.</Text>
+                  <Text variant="meta" color={t.textSecondary}>
+                    Change it any time in Settings.
+                  </Text>
+                </View>
+                <View className="flex-row" pointerEvents="none">
+                  {[t.accent, t.secondaryContainer, t.surfaceVariant].map((color, index) => (
+                    <View
+                      key={index}
+                      className="h-7 w-7 rounded-full border-2"
+                      style={{
+                        backgroundColor: color,
+                        borderColor: t.background,
+                        marginLeft: index === 0 ? 0 : -8,
+                      }}
+                    />
+                  ))}
+                </View>
+              </Animated.View>
+
+              <Animated.View entering={enter(60)}>
+                <SectionLabel>Appearance</SectionLabel>
+              </Animated.View>
+
+              <View className="gap-3">
+                {THEME_ROWS.map((row, rowIndex) => (
+                  <View key={rowIndex} className="flex-row gap-3">
+                    {row.map((item, index) => {
+                      const selected = prefs.theme === item.key;
+                      return (
+                        <Animated.View
+                          key={item.key}
+                          entering={enter(120 + (rowIndex * 2 + index) * 60)}
+                          className="flex-1">
+                          <PressableScale
+                            haptic
+                            accessibilityRole="radio"
+                            accessibilityLabel={item.label}
+                            accessibilityState={{ selected }}
+                            onPress={() => useAppStore.getState().patchPrefs({ theme: item.key })}
+                            style={{
+                              backgroundColor: selected ? t.surfaceVariant : t.surfaceLowest,
+                              borderColor: selected ? t.accent : t.outlineVariant,
+                              borderWidth: selected ? 2 : 1,
+                            }}
+                            className="gap-2 rounded-3xl p-3">
+                            <View className="flex-row items-center justify-between">
+                              <Icon
+                                name={item.icon}
+                                size={18}
+                                color={selected ? t.accent : t.textSecondary}
+                              />
+                              {selected ? (
+                                <View
+                                  className="h-5 w-5 items-center justify-center rounded-full"
+                                  style={{ backgroundColor: t.accent }}>
+                                  <Icon name="check" size={14} color={t.onAccent} />
+                                </View>
+                              ) : null}
+                            </View>
+                            <ThemePreview choice={item.key} />
+                            <Text variant="label" color={selected ? t.accent : t.text}>
+                              {item.label}
+                            </Text>
+                          </PressableScale>
+                        </Animated.View>
+                      );
+                    })}
+                  </View>
+                ))}
+              </View>
+
+              <Animated.View entering={enter(380)} className="gap-2">
+                <View className="flex-row gap-2">
+                  {[
+                    { icon: 'user-x' as const, label: 'No account' },
+                    { icon: 'eye-off' as const, label: 'No tracking' },
+                    { icon: 'download' as const, label: 'JSON export' },
+                  ].map((item) => (
+                    <View
+                      key={item.label}
+                      className="flex-1 items-center gap-1 rounded-2xl border p-2"
+                      style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
+                      <Icon name={item.icon} size={18} color={t.accent} />
+                      <Text variant="micro" color={t.textSecondary}>
+                        {item.label}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </Animated.View>
+            </View>
+          </ScrollView>
         </View>
       </Animated.ScrollView>
 

@@ -1,7 +1,8 @@
 import { View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 
-import { formatDuration } from '@/core/format';
+import { formatClock } from '@/core/format';
 import { sessionTotals } from '@/core/stats';
 import { leaveSummary, startAnotherSession } from '@/controller/focusController';
 import { useFlow, useSession, useSessionBlocks, useSessionBreaks } from '@/store/selectors';
@@ -10,15 +11,9 @@ import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
-import { MetricPair } from '@/ui/MetricPair';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
-
-interface Row {
-  label: string;
-  value: string;
-  variant?: 'primary' | 'secondary' | 'delta';
-}
+import { useCountUp } from './useCountUp';
 
 export function SummaryScreen() {
   const { t } = useTheme();
@@ -28,35 +23,41 @@ export function SummaryScreen() {
   const session = useSession(sessionId);
   const blocks = useSessionBlocks(sessionId);
   const breaks = useSessionBreaks(sessionId);
+  const trackedMs = useCountUp(
+    session === null ? 0 : sessionTotals(session, blocks, breaks).actualMs,
+    reduced
+  );
 
   if (session === null) return null;
 
   const totals = sessionTotals(session, blocks, breaks);
-  const rows: Row[] = [
-    { label: 'Actual focus', value: formatDuration(totals.actualMs), variant: 'primary' },
-    { label: 'Planned', value: formatDuration(totals.plannedMs) },
-    { label: 'Extra', value: formatDuration(totals.extraMs), variant: 'delta' },
-    { label: 'Breaks', value: formatDuration(totals.breakMs) },
-    { label: 'Blocks', value: String(totals.blockCount) },
-  ];
 
   return (
     <Screen scroll>
       <View className="relative flex-1 gap-6 pb-8 pt-12">
-        <Animated.View
+        <Svg
           pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: -64,
-            right: -48,
-            width: 256,
-            height: 256,
-            borderRadius: 128,
-            backgroundColor: t.secondaryContainer,
-            opacity: reduced ? 0.18 : 0.24,
-          }}
-        />
-        <View className="items-center gap-2">
+          style={{ position: 'absolute', top: -80, right: -40, width: 320, height: 320 }}
+          viewBox="0 0 320 320">
+          <Defs>
+            <LinearGradient id="summary-apricot" x1="1" y1="0" x2="0" y2="1">
+              <Stop
+                offset="0"
+                stopColor={t.secondaryContainer}
+                stopOpacity={reduced ? 0.2 : 0.32}
+              />
+              <Stop offset="1" stopColor={t.secondaryContainer} stopOpacity="0" />
+            </LinearGradient>
+            <LinearGradient id="summary-pine" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={t.brandPine} stopOpacity={reduced ? 0.14 : 0.22} />
+              <Stop offset="1" stopColor={t.brandPine} stopOpacity="0" />
+            </LinearGradient>
+          </Defs>
+          <Circle cx={260} cy={60} r={160} fill="url(#summary-apricot)" />
+          <Circle cx={40} cy={30} r={140} fill="url(#summary-pine)" />
+        </Svg>
+
+        <View className="items-start gap-2">
           <View
             className="flex-row items-center gap-2 rounded-full px-3 py-1"
             style={{ backgroundColor: t.surfaceVariant }}>
@@ -65,10 +66,8 @@ export function SummaryScreen() {
               SESSION WRAPPED
             </Text>
           </View>
-          <Text variant="title" className="text-center">
-            Session complete.
-          </Text>
-          <Text variant="meta" color={t.textSecondary} className="text-center">
+          <Text variant="title">Session complete.</Text>
+          <Text variant="meta" color={t.textSecondary}>
             {session.label || 'Focus session'} · {totals.blockCount} blocks
           </Text>
         </View>
@@ -76,14 +75,38 @@ export function SummaryScreen() {
         <View
           className="gap-4 rounded-3xl border p-5"
           style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
+          <Animated.View
+            entering={reduced ? undefined : FadeInDown.delay(60).duration(DUR.base)}
+            className="flex-row items-center justify-between">
+            <Text variant="heading">Actual focus</Text>
+            <Text variant="monoLarge" numeric color={t.accent}>
+              {formatClock(trackedMs)}
+            </Text>
+          </Animated.View>
           <View style={{ height: 1, backgroundColor: t.outlineVariant, opacity: 0.6 }} />
-          {rows.map((row, index) => (
-            <Animated.View
-              key={row.label}
-              entering={reduced ? undefined : FadeInDown.delay(index * 60).duration(DUR.base)}>
-              <MetricPair label={row.label} value={row.value} variant={row.variant} />
-            </Animated.View>
-          ))}
+          <Animated.View
+            entering={reduced ? undefined : FadeInDown.delay(140).duration(DUR.base)}
+            className="gap-3">
+            {[
+              { label: 'Planned', value: formatClock(totals.plannedMs), color: t.text },
+              {
+                label: 'Extra',
+                value: `+${formatClock(totals.extraMs)}`,
+                color: t.accentSecondary,
+              },
+              { label: 'Breaks', value: formatClock(totals.breakMs), color: t.text },
+              { label: 'Blocks', value: String(totals.blockCount), color: t.text },
+            ].map((row) => (
+              <View key={row.label} className="flex-row items-center justify-between">
+                <Text variant="meta" color={t.textSecondary}>
+                  {row.label}
+                </Text>
+                <Text variant="mono" numeric color={row.color}>
+                  {row.value}
+                </Text>
+              </View>
+            ))}
+          </Animated.View>
         </View>
 
         <View className="gap-3">

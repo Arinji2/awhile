@@ -1,11 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  ZoomIn,
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { assessBurnout } from '@/core/burnout';
 import { MS } from '@/core/constants';
 import { effectiveLevel } from '@/core/extension';
-import { formatDuration, formatMinutes } from '@/core/format';
+import { formatClock, formatMinutes } from '@/core/format';
 import type { Rating } from '@/core/types';
 import {
   finishSession,
@@ -28,7 +38,6 @@ import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
-import { MetricPair } from '@/ui/MetricPair';
 import { PressableScale } from '@/ui/PressableScale';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -55,6 +64,24 @@ export function ResultScreen() {
   const { open } = useSheet();
   const [noted, setNoted] = useState(false);
   const trackedMs = useCountUp(block?.activeMs ?? 0, reduced);
+  const rippleProgress = useSharedValue(0);
+
+  useEffect(() => {
+    if (block === null || reduced) {
+      rippleProgress.value = 0;
+      return;
+    }
+    rippleProgress.value = withRepeat(
+      withTiming(1, { duration: 1400, easing: Easing.out(Easing.quad) }),
+      -1
+    );
+    return () => cancelAnimation(rippleProgress);
+  }, [block, reduced, rippleProgress]);
+
+  const rippleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 0.85 + rippleProgress.value * 0.6 }],
+    opacity: 0.65 * (1 - rippleProgress.value),
+  }));
 
   if (block === null) return null;
 
@@ -95,17 +122,21 @@ export function ResultScreen() {
           <Animated.View
             entering={reduced ? undefined : ZoomIn.duration(550)}
             style={{ position: 'relative' }}>
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                inset: 8,
-                borderRadius: 999,
-                borderColor: t.outlineVariant,
-                borderWidth: 2,
-                opacity: 0.6,
-              }}
-            />
+            {reduced ? null : (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  rippleStyle,
+                  {
+                    position: 'absolute',
+                    inset: 8,
+                    borderRadius: 999,
+                    borderColor: t.secondaryContainer,
+                    borderWidth: 2,
+                  },
+                ]}
+              />
+            )}
             <TimerRing
               size={120}
               progress={1}
@@ -132,17 +163,38 @@ export function ResultScreen() {
         <View
           className="gap-4 rounded-3xl border p-5"
           style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
-          <Animated.View entering={reduced ? undefined : FadeInDown.delay(80).duration(DUR.base)}>
-            <MetricPair label="Tracked focus" value={formatDuration(trackedMs)} variant="primary" />
+          <Animated.View
+            entering={reduced ? undefined : FadeInDown.delay(80).duration(DUR.base)}
+            className="flex-row items-center justify-between">
+            <Text variant="meta" color={t.textSecondary}>
+              Tracked focus
+            </Text>
+            <Text variant="monoLarge" numeric color={t.accent}>
+              {formatClock(trackedMs)}
+            </Text>
           </Animated.View>
           <View style={{ height: 1, backgroundColor: t.outlineVariant, opacity: 0.6 }} />
-          <Animated.View entering={reduced ? undefined : FadeInDown.delay(160).duration(DUR.base)}>
-            <View className="flex-row gap-8">
-              <MetricPair label="Planned" value={formatDuration(block.plannedMs)} />
-              {showFeedback ? (
-                <MetricPair label="Extra" value={formatDuration(extraMs)} variant="delta" />
-              ) : null}
+          <Animated.View
+            entering={reduced ? undefined : FadeInDown.delay(160).duration(DUR.base)}
+            className="flex-row justify-between">
+            <View className="items-start gap-1">
+              <Text variant="meta" color={t.textSecondary}>
+                Planned
+              </Text>
+              <Text variant="mono" numeric>
+                {formatClock(block.plannedMs)}
+              </Text>
             </View>
+            {showFeedback ? (
+              <View className="items-end gap-1">
+                <Text variant="meta" color={t.textSecondary}>
+                  Extra
+                </Text>
+                <Text variant="mono" numeric color={t.accentSecondary}>
+                  +{formatClock(extraMs)}
+                </Text>
+              </View>
+            ) : null}
           </Animated.View>
         </View>
 
@@ -150,7 +202,32 @@ export function ResultScreen() {
           <View
             className="gap-3 rounded-3xl border p-4"
             style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
-            <Text variant="label">How did the extra time feel?</Text>
+            <View className="flex-row items-center justify-between">
+              <Text variant="label">How did the extra time feel?</Text>
+              <View className="min-h-8 justify-center">
+                {noted ? (
+                  <Animated.View entering={reduced ? undefined : FadeIn.duration(200)}>
+                    <Text variant="meta" color={t.accent}>
+                      Noted.
+                    </Text>
+                  </Animated.View>
+                ) : (
+                  <PressableScale
+                    accessibilityRole="button"
+                    accessibilityLabel="Skip feedback"
+                    accessibilityState={{ disabled: rated }}
+                    disabled={rated}
+                    onPress={() => {
+                      void rateBlock(block.id, null);
+                      setNoted(true);
+                    }}>
+                    <Text variant="label" color={t.accent}>
+                      Skip
+                    </Text>
+                  </PressableScale>
+                )}
+              </View>
+            </View>
             <View className="flex-row gap-2">
               {RATINGS.map((rating) => {
                 const selected = block.rating === rating.value;
@@ -175,30 +252,6 @@ export function ResultScreen() {
                   </View>
                 );
               })}
-            </View>
-            <View className="min-h-6">
-              {noted ? (
-                <Animated.View entering={reduced ? undefined : FadeIn.duration(200)}>
-                  <Text variant="meta" color={t.accent}>
-                    Noted.
-                  </Text>
-                </Animated.View>
-              ) : (
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel="Skip feedback"
-                  accessibilityState={{ disabled: rated }}
-                  disabled={rated}
-                  onPress={() => {
-                    void rateBlock(block.id, null);
-                    setNoted(true);
-                  }}
-                  className="min-h-12 justify-center self-start">
-                  <Text variant="label" color={t.accent}>
-                    Skip
-                  </Text>
-                </PressableScale>
-              )}
             </View>
           </View>
         ) : null}

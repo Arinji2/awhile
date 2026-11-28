@@ -5,7 +5,7 @@ import { MAX_DURATION_MIN, MIN_DURATION_MIN, MS } from '@/core/constants';
 import { formatDuration, formatMinutes } from '@/core/format';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
-import { Chip } from '@/ui/Chip';
+import { PressableScale } from '@/ui/PressableScale';
 import { Text } from '@/ui/Text';
 
 interface CustomDurationSheetProps {
@@ -47,32 +47,34 @@ export function CustomDurationSheet({ value, onSet, onSetStart }: CustomDuration
       <View
         className="items-center gap-1 rounded-3xl border p-5"
         style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
-        <TextInput
-          value={draft}
-          onChangeText={setDraft}
-          onBlur={handleBlur}
-          onSubmitEditing={handleBlur}
-          keyboardType="number-pad"
-          returnKeyType="done"
-          autoFocus
-          selectTextOnFocus
-          maxLength={4}
-          accessibilityLabel="Duration in minutes"
-          placeholder="25"
-          placeholderTextColor={t.outline}
-          style={{
-            color: t.accent,
-            fontFamily: 'SplineSansMono-600',
-            fontSize: 56,
-            fontWeight: '600',
-            fontVariant: ['tabular-nums'],
-            letterSpacing: -1.5,
-            textAlign: 'center',
-          }}
-        />
-        <Text variant="heading" color={t.textSecondary}>
-          min
-        </Text>
+        <View className="flex-row items-baseline justify-center gap-2">
+          <TextInput
+            value={draft}
+            onChangeText={setDraft}
+            onBlur={handleBlur}
+            onSubmitEditing={handleBlur}
+            keyboardType="number-pad"
+            returnKeyType="done"
+            autoFocus
+            selectTextOnFocus
+            maxLength={4}
+            accessibilityLabel="Duration in minutes"
+            placeholder="25"
+            placeholderTextColor={t.outline}
+            style={{
+              color: t.accent,
+              fontFamily: 'SplineSansMono-600',
+              fontSize: 56,
+              fontWeight: '600',
+              fontVariant: ['tabular-nums'],
+              letterSpacing: -1.5,
+              textAlign: 'center',
+            }}
+          />
+          <Text variant="heading" color={t.textSecondary}>
+            min
+          </Text>
+        </View>
         <Text variant="mono" color={t.textSecondary}>
           {preview}
         </Text>
@@ -85,14 +87,25 @@ export function CustomDurationSheet({ value, onSet, onSetStart }: CustomDuration
         <Text variant="micro" uppercase color={t.accentSecondary}>
           Quick add
         </Text>
-        <View className="flex-row flex-wrap gap-2">
+        <View className="flex-row gap-2">
           {QUICK_ADD.map((minutes) => (
-            <Chip
+            <PressableScale
               key={`add-${minutes}`}
-              label={`+${minutes}`}
-              selected={false}
+              haptic
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${minutes} minutes`}
               onPress={() => applyDraft((Number.isFinite(parsed) ? parsed : 0) + minutes)}
-            />
+              className="h-10 flex-1 items-center justify-center rounded-full"
+              style={{
+                backgroundColor: t.isDark ? 'rgba(155, 59, 0, 0.25)' : 'rgba(253, 132, 74, 0.25)',
+                borderColor: t.accentSecondary,
+                borderWidth: 1,
+                opacity: t.isDark ? 0.6 : 1,
+              }}>
+              <Text variant="mono" color={t.onSecondaryContainer}>
+                +{minutes}
+              </Text>
+            </PressableScale>
           ))}
         </View>
       </View>
@@ -101,14 +114,29 @@ export function CustomDurationSheet({ value, onSet, onSetStart }: CustomDuration
         <Text variant="micro" uppercase color={t.accent}>
           Quick set
         </Text>
-        <View className="flex-row flex-wrap gap-2">
-          {QUICK_SET.map((minutes) => (
-            <Chip
-              key={`set-${minutes}`}
-              label={String(minutes)}
-              selected={valid && parsed === minutes}
-              onPress={() => applyDraft(minutes)}
-            />
+        <View className="gap-2">
+          {[QUICK_SET.slice(0, 3), QUICK_SET.slice(3, 6)].map((row, rowIndex) => (
+            <View key={rowIndex} className="flex-row gap-2">
+              {row.map((minutes) => (
+                <PressableScale
+                  key={`set-${minutes}`}
+                  haptic
+                  accessibilityRole="button"
+                  accessibilityLabel={`Set ${minutes} minutes`}
+                  onPress={() => applyDraft(minutes)}
+                  className="h-10 flex-1 items-center justify-center rounded-full"
+                  style={{
+                    backgroundColor:
+                      valid && parsed === minutes ? t.primaryFill : t.surfaceContainer,
+                    borderColor: valid && parsed === minutes ? t.primaryFill : t.outlineVariant,
+                    borderWidth: 1,
+                  }}>
+                  <Text variant="mono" color={valid && parsed === minutes ? t.onAccent : t.text}>
+                    {minutes}
+                  </Text>
+                </PressableScale>
+              ))}
+            </View>
           ))}
         </View>
       </View>

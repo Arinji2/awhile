@@ -22,7 +22,7 @@ export function Chip({ label, selected, onPress, disabled = false }: ChipProps) 
       disabled={disabled}
       onPress={onPress}
       style={{
-        backgroundColor: selected ? t.accent : t.surfaceContainer,
+        backgroundColor: selected ? t.primaryFill : t.surfaceContainer,
         borderColor: selected ? t.inversePrimary : t.outlineVariant,
         borderWidth: 1,
         borderBottomWidth: selected ? 2 : 1,

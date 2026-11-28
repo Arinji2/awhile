@@ -11,9 +11,12 @@ import { ConfirmSheet } from '@/features/settings/ConfirmSheet';
 import { HardStopSheet } from '@/features/settings/HardStopSheet';
 import { ImportSheet } from '@/features/settings/ImportSheet';
 import { useSheetStore } from '@/store/sheetStore';
+import { useTheme } from '@/theme/ThemeProvider';
+import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 
 export function SheetHost() {
+  const { t } = useTheme();
   const sheet = useSheetStore((state) => state.sheet);
   const closing = useSheetStore((state) => state.closing);
   const close = useSheetStore((state) => state.close);
@@ -29,6 +32,7 @@ export function SheetHost() {
 
   let title: string | undefined;
   let centered = false;
+  let headerIcon = null;
   let content;
 
   switch (sheet.id) {
@@ -51,6 +55,13 @@ export function SheetHost() {
       break;
     case 'extensionInfo':
       title = 'Surprise Extension';
+      headerIcon = (
+        <View
+          className="h-9 w-9 items-center justify-center rounded-full"
+          style={{ backgroundColor: t.accentSoft }}>
+          <Icon name="star" size={20} color={t.accentSecondary} />
+        </View>
+      );
       content = <ExtensionInfoSheet onClose={close} />;
       break;
     case 'break':
@@ -66,7 +77,6 @@ export function SheetHost() {
       );
       break;
     case 'finish':
-      title = 'End this block now?';
       centered = true;
       content = (
         <FinishSheet
@@ -150,7 +160,8 @@ export function SheetHost() {
         onClosed={finishClose}
         nonce={sheet.nonce}
         title={title}
-        centered={centered}>
+        centered={centered}
+        headerIcon={headerIcon}>
         {content}
       </Sheet>
     </View>

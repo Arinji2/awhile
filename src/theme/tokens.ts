@@ -10,6 +10,7 @@ export interface Tokens {
   textSecondary: string;
   border: string;
   accent: string;
+  primaryFill: string;
   accentSoft: string;
   onAccent: string;
   accentSecondary: string;
@@ -53,6 +54,7 @@ export const TOKENS: Record<ThemeName, Tokens> = {
     textSecondary: '#3F4944',
     border: '#BFC9C3',
     accent: '#00513D',
+    primaryFill: '#00513D',
     accentSoft: '#DBE5DE',
     onAccent: '#FFFFFF',
     accentSecondary: '#A14005',
@@ -87,20 +89,21 @@ export const TOKENS: Record<ThemeName, Tokens> = {
   dark: {
     name: 'dark',
     isDark: true,
-    background: '#111412',
-    surface: '#0B0F0D',
+    background: '#0B0F0D',
+    surface: '#111412',
     surfaceSubtle: '#1D201E',
     text: '#E0E3E0',
     textSecondary: '#BFC9C3',
     border: '#3F4944',
     accent: '#90D4B9',
+    primaryFill: '#246A54',
     accentSoft: '#272B29',
-    onAccent: '#003829',
+    onAccent: '#A2E7CB',
     accentSecondary: '#FFB596',
     success: '#90D4B9',
     danger: '#FFB4AB',
     scrim: 'rgba(0,0,0,.62)',
-    surfaceLowest: '#0B0F0D',
+    surfaceLowest: '#111412',
     surfaceLow: '#191C1A',
     surfaceContainer: '#1D201E',
     surfaceHigh: '#272B29',
@@ -135,6 +138,7 @@ export const TOKENS: Record<ThemeName, Tokens> = {
     textSecondary: '#6A2600',
     border: '#F3C5AE',
     accent: '#A14005',
+    primaryFill: '#A14005',
     accentSoft: '#FCE0CF',
     onAccent: '#FFFFFF',
     accentSecondary: '#00513D',

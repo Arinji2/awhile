@@ -15,7 +15,6 @@ import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Banner } from '@/ui/Banner';
-import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { Icon } from '@/ui/Icon';
 import { PressableScale } from '@/ui/PressableScale';
@@ -23,7 +22,6 @@ import { Screen } from '@/ui/Screen';
 import { Segmented, type SegmentedOption } from '@/ui/Segmented';
 import { Text } from '@/ui/Text';
 import { Toast } from '@/ui/Toast';
-import { ToggleRow } from '@/ui/ToggleRow';
 
 const THEMES: readonly SegmentedOption<ThemeChoice>[] = [
   { value: 'system', label: 'System' },
@@ -59,7 +57,67 @@ function Section({
   );
 }
 
-function ActionRow({
+function GroupedCard({ children }: { children: ReactNode }) {
+  const { t } = useTheme();
+  return (
+    <View
+      className="overflow-hidden rounded-3xl border"
+      style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
+      {children}
+    </View>
+  );
+}
+
+function Hairline() {
+  const { t } = useTheme();
+  return <View style={{ height: 1, backgroundColor: t.outlineVariant, opacity: 0.6 }} />;
+}
+
+function FlatSwitchRow({
+  label,
+  sublabel,
+  value,
+  onValueChange,
+}: {
+  label: string;
+  sublabel?: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+}) {
+  const { t } = useTheme();
+  return (
+    <PressableScale
+      haptic
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={sublabel}
+      accessibilityState={{ checked: value }}
+      onPress={() => onValueChange(!value)}
+      className="min-h-14 flex-row items-center justify-between gap-4 px-4 py-3">
+      <View className="flex-1 gap-0.5">
+        <Text variant="label">{label}</Text>
+        {sublabel ? (
+          <Text variant="meta" color={t.textSecondary}>
+            {sublabel}
+          </Text>
+        ) : null}
+      </View>
+      <View
+        className="h-8 w-[52px] justify-center rounded-full px-1"
+        style={{ backgroundColor: value ? t.primaryFill : t.surfaceHighest }}>
+        <View
+          className="h-6 w-6 rounded-full"
+          style={{
+            backgroundColor: t.onAccent,
+            transform: [{ translateX: value ? 20 : 0 }],
+          }}
+        />
+      </View>
+    </PressableScale>
+  );
+}
+
+function FlatActionRow({
   label,
   value,
   onPress,
@@ -73,12 +131,12 @@ function ActionRow({
   const { t } = useTheme();
   return (
     <PressableScale
+      haptic
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={{ backgroundColor: t.surface }}
-      className="min-h-14 flex-row items-center justify-between gap-3 rounded-2xl px-4">
-      <Text variant="label" color={destructive ? t.danger : t.text}>
+      className="min-h-14 flex-row items-center justify-between gap-3 px-4 py-3">
+      <Text variant="label" color={destructive ? t.error : t.text}>
         {label}
       </Text>
       <View className="flex-row items-center gap-1">
@@ -216,48 +274,48 @@ export function SettingsScreen() {
           </Section>
 
           <Section title="Surprise" tone="secondary">
-            <ToggleRow
-              label="Surprise Extension"
-              value={prefs.extensionEnabled}
-              onValueChange={(extensionEnabled) => patch({ extensionEnabled })}
-            />
-            <View
-              className="gap-4 rounded-3xl border p-4"
-              style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
-              <Text variant="meta" color={t.textSecondary}>
-                Intense is the default. Every level has a firm limit.
-              </Text>
-              <Segmented
-                options={LEVELS}
-                value={prefs.extensionLevel}
-                onChange={(extensionLevel) => patch({ extensionLevel })}
+            <GroupedCard>
+              <FlatSwitchRow
+                label="Surprise Extension"
+                sublabel="Intense is the default. Every level has a firm limit."
+                value={prefs.extensionEnabled}
+                onValueChange={(extensionEnabled) => patch({ extensionEnabled })}
               />
-              <Text variant="meta" color={t.textSecondary}>
-                Never go past
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                <Chip
-                  label="Off"
-                  selected={prefs.extensionMaxMin === null}
-                  onPress={() => patch({ extensionMaxMin: null })}
+              <Hairline />
+              <View className="gap-4 p-4">
+                <Segmented
+                  options={LEVELS}
+                  value={prefs.extensionLevel}
+                  onChange={(extensionLevel) => patch({ extensionLevel })}
                 />
-                {EXTENSION_MAX_OPTIONS_MIN.map((minutes) => (
+                <Text variant="meta" color={t.textSecondary}>
+                  Never go past
+                </Text>
+                <View className="flex-row flex-wrap gap-2">
                   <Chip
-                    key={minutes}
-                    label={`${minutes} min`}
-                    selected={prefs.extensionMaxMin === minutes}
-                    onPress={() => patch({ extensionMaxMin: minutes })}
+                    label="Off"
+                    selected={prefs.extensionMaxMin === null}
+                    onPress={() => patch({ extensionMaxMin: null })}
                   />
-                ))}
+                  {EXTENSION_MAX_OPTIONS_MIN.map((minutes) => (
+                    <Chip
+                      key={minutes}
+                      label={`${minutes} min`}
+                      selected={prefs.extensionMaxMin === minutes}
+                      onPress={() => patch({ extensionMaxMin: minutes })}
+                    />
+                  ))}
+                </View>
               </View>
-              <ToggleRow
+              <Hairline />
+              <FlatSwitchRow
                 label="Burnout protection"
                 sublabel="Eases or pauses extensions after heavy stretches."
                 value={prefs.burnoutGuard}
                 onValueChange={(burnoutGuard) => patch({ burnoutGuard })}
               />
-              <View style={{ height: 1, backgroundColor: t.outlineVariant, opacity: 0.6 }} />
-              <ActionRow
+              <Hairline />
+              <FlatActionRow
                 label="Hard stop"
                 value={hardStopLabel}
                 onPress={() =>
@@ -267,35 +325,40 @@ export function SettingsScreen() {
                   })
                 }
               />
-            </View>
+            </GroupedCard>
           </Section>
 
           <Section title="Alerts">
-            <View
-              className="gap-1 rounded-3xl border p-2"
-              style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
-              <ToggleRow
+            <GroupedCard>
+              <FlatSwitchRow
                 label="Completion sound"
                 value={prefs.sound}
                 onValueChange={(sound) => patch({ sound })}
               />
-              <ToggleRow
+              <Hairline />
+              <FlatSwitchRow
                 label="Haptics"
                 value={prefs.haptics}
                 onValueChange={(haptics) => patch({ haptics })}
               />
-              <ToggleRow
+              <Hairline />
+              <FlatSwitchRow
                 label="Keep screen on while timing"
                 value={prefs.keepAwake}
                 onValueChange={(keepAwake) => patch({ keepAwake })}
               />
-              <Button
-                label="Send test alert in 5 seconds"
-                variant="text"
-                style={{ height: 48 }}
+              <Hairline />
+              <PressableScale
+                haptic
+                accessibilityRole="button"
+                accessibilityLabel="Send test alert in 5 seconds"
                 onPress={() => void testAlert()}
-              />
-            </View>
+                className="min-h-14 items-center justify-center px-4 py-3">
+                <Text variant="label" color={t.accent}>
+                  Send test alert in 5 seconds
+                </Text>
+              </PressableScale>
+            </GroupedCard>
           </Section>
 
           <Section title="Data">
@@ -303,63 +366,40 @@ export function SettingsScreen() {
               Everything stays on this device. Awhile has no account, no analytics, and doesn&apos;t
               monitor what you do.
             </Text>
-            <Button
-              label="Export data"
-              variant="text"
-              style={{ height: 48 }}
-              icon="share"
-              onPress={exportNow}
-            />
-            <Button
-              label="Import data"
-              variant="text"
-              style={{ height: 48 }}
-              onPress={() => void importNow()}
-            />
-            <Button
-              label="Reset personalisation"
-              variant="text"
-              style={{ height: 48 }}
-              onPress={() =>
-                open('confirm', {
-                  title: 'Reset personalisation?',
-                  message: 'This restores the default extension learning. Your history stays.',
-                  confirmLabel: 'Reset',
-                  onConfirm: () => {
-                    useAppStore.getState().resetProfile();
-                    showNotice('Personalisation reset.');
-                  },
-                })
-              }
-            />
-            <Button
-              label="Delete all data"
-              variant="danger"
-              style={{ height: 48 }}
-              onPress={() =>
-                open('confirm', {
-                  title: 'Delete all data?',
-                  message: 'This permanently removes every session and setting on this device.',
-                  confirmLabel: 'Delete everything',
-                  destructive: true,
-                  onConfirm: () => void deleteAll(),
-                })
-              }
-            />
-          </Section>
-
-          <Section title="Accessibility">
-            <ToggleRow
-              label="Reduce motion"
-              sublabel="Also follows your system setting."
-              value={prefs.reduceMotion}
-              onValueChange={(reduceMotion) => patch({ reduceMotion })}
-            />
-            <ToggleRow
-              label="High contrast"
-              value={prefs.highContrast}
-              onValueChange={(highContrast) => patch({ highContrast })}
-            />
+            <GroupedCard>
+              <FlatActionRow label="Export data" onPress={exportNow} />
+              <Hairline />
+              <FlatActionRow label="Import data" onPress={() => void importNow()} />
+              <Hairline />
+              <FlatActionRow
+                label="Reset personalisation"
+                onPress={() =>
+                  open('confirm', {
+                    title: 'Reset personalisation?',
+                    message: 'This restores the default extension learning. Your history stays.',
+                    confirmLabel: 'Reset',
+                    onConfirm: () => {
+                      useAppStore.getState().resetProfile();
+                      showNotice('Personalisation reset.');
+                    },
+                  })
+                }
+              />
+              <Hairline />
+              <FlatActionRow
+                label="Delete all data"
+                destructive
+                onPress={() =>
+                  open('confirm', {
+                    title: 'Delete all data?',
+                    message: 'This permanently removes every session and setting on this device.',
+                    confirmLabel: 'Delete everything',
+                    destructive: true,
+                    onConfirm: () => void deleteAll(),
+                  })
+                }
+              />
+            </GroupedCard>
           </Section>
 
           <View className="items-center gap-0.5 pb-4 pt-2">

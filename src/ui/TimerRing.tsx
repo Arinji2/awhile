@@ -43,7 +43,7 @@ export function TimerRing({
   const internal = useSharedValue(typeof progress === 'number' ? progress : 0);
   const initialized = useRef(false);
   const stroke = Math.min(14, Math.max(8, size * 0.055));
-  const pad = stroke * 1.7 + 4;
+  const pad = stroke * 1.1 + 4;
   const outer = size + pad * 2;
   const center = outer / 2;
   const radius = (size - stroke) / 2;
@@ -52,7 +52,7 @@ export function TimerRing({
   const arcProgress = isExternal ? progress : internal;
   // Sit just outside the stroke so the spark's vertical position lands on the
   // circle's radius line while its x stays centred in the open gap.
-  const sparkRadius = radius + stroke * 0.6;
+  const sparkRadius = radius + stroke * 0.12;
   const sparkX = center + sparkRadius * Math.cos(SPARK_ANGLE);
   const sparkY = center + sparkRadius * Math.sin(SPARK_ANGLE);
   const rotation = `rotate(-45 ${center} ${center})`;

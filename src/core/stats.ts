@@ -37,6 +37,27 @@ export interface PlannedVsActual {
   actualMs: number;
 }
 
+export interface FocusWindow {
+  readonly key: 'morning' | 'afternoon' | 'evening' | 'night';
+  readonly label: string;
+  readonly completionPct: number;
+  readonly count: number;
+  readonly averageMs: number;
+}
+
+export interface DurationMatch {
+  readonly minutes: number;
+  readonly completionPct: number;
+  readonly likedCount: number;
+  readonly count: number;
+}
+
+export interface LabelShare {
+  readonly label: string;
+  readonly ms: number;
+  readonly pct: number;
+}
+
 export const emptySummary = (): DailySummary => ({
   focusMs: 0,
   plannedMs: 0,
@@ -162,4 +183,85 @@ export function shortBlockSuggestion(blocks: readonly FocusBlockRecord[]): numbe
   const medianPlannedMin = median(recent.map((block) => block.plannedMs)) / MS.minute;
   const suggested = Math.max(5, Math.floor(medianActiveMin / 5) * 5);
   return suggested < medianPlannedMin ? suggested : null;
+}
+
+function bucketForHour(hour: number): FocusWindow['key'] {
+  if (hour >= 5 && hour <= 11) return 'morning';
+  if (hour >= 12 && hour <= 16) return 'afternoon';
+  if (hour >= 17 && hour <= 20) return 'evening';
+  return 'night';
+}
+
+const WINDOW_LABELS: Record<FocusWindow['key'], string> = {
+  morning: 'Morning',
+  afternoon: 'Afternoon',
+  evening: 'Evening',
+  night: 'Night',
+};
+
+export function focusWindows(blocks: readonly FocusBlockRecord[]): FocusWindow[] {
+  const keys: FocusWindow['key'][] = ['morning', 'afternoon', 'evening', 'night'];
+  return keys.map((key) => {
+    const matches = blocks.filter(
+      (block) => bucketForHour(new Date(block.startedAt).getHours()) === key
+    );
+    const completed = matches.filter((block) => block.endReason !== 'early').length;
+    return {
+      key,
+      label: WINDOW_LABELS[key],
+      completionPct: matches.length === 0 ? 0 : Math.round((completed / matches.length) * 100),
+      count: matches.length,
+      averageMs:
+        matches.length === 0 ? 0 : Math.round(sum(matches.map((b) => b.activeMs)) / matches.length),
+    };
+  });
+}
+
+function sum(values: readonly number[]): number {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+export function durationSweetSpot(blocks: readonly FocusBlockRecord[]): DurationMatch[] {
+  const usage = new Map<number, number>();
+  for (const block of blocks) {
+    const minutes = Math.round(block.plannedMs / MS.minute);
+    usage.set(minutes, (usage.get(minutes) ?? 0) + 1);
+  }
+  const presets = [15, 25, 45, 60];
+  const topUsed = [...usage.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([minutes]) => minutes);
+  const minutes = [...new Set([...presets, ...topUsed])].slice(0, 5);
+  return minutes.map((minute) => {
+    const matches = blocks.filter((block) => Math.round(block.plannedMs / MS.minute) === minute);
+    const completed = matches.filter((block) => block.endReason !== 'early').length;
+    return {
+      minutes: minute,
+      completionPct: matches.length === 0 ? 0 : Math.round((completed / matches.length) * 100),
+      likedCount: matches.filter((block) => block.rating === 'liked').length,
+      count: matches.length,
+    };
+  });
+}
+
+export function labelBreakdown(
+  blocks: readonly FocusBlockRecord[],
+  sessions: readonly Session[]
+): LabelShare[] {
+  const labels = new Map<string, number>();
+  for (const block of blocks) {
+    const label =
+      sessions.find((session) => session.id === block.sessionId)?.label || 'Focus session';
+    labels.set(label, (labels.get(label) ?? 0) + block.activeMs);
+  }
+  const total = sum([...labels.values()]);
+  return [...labels.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([label, ms]) => ({
+      label,
+      ms,
+      pct: total === 0 ? 0 : Math.round((ms / total) * 100),
+    }));
 }

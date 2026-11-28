@@ -14,6 +14,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { DUR, EASE_OUT } from '@/theme/motion';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Icon } from './Icon';
+import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 import { useKeyboardHeight } from './useKeyboardHeight';
 
@@ -24,6 +26,8 @@ interface SheetProps {
   nonce: number;
   title?: string;
   centered?: boolean;
+  showClose?: boolean;
+  headerIcon?: ReactNode;
   children: ReactNode;
 }
 
@@ -34,6 +38,8 @@ export function Sheet({
   nonce,
   title,
   centered = false,
+  showClose = !centered,
+  headerIcon,
   children,
 }: SheetProps) {
   const { t } = useTheme();
@@ -133,12 +139,32 @@ export function Sheet({
             style={{ backgroundColor: t.outlineVariant }}
           />
         )}
+        {centered ? null : (
+          <View className="mb-4 flex-row items-center justify-between gap-3">
+            <View className="flex-row items-center gap-2">
+              {headerIcon}
+              {title ? <Text variant="heading">{title}</Text> : null}
+            </View>
+            {showClose ? (
+              <PressableScale
+                haptic
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                hitSlop={8}
+                onPress={onClose}
+                style={{ backgroundColor: t.surfaceContainer }}
+                className="h-9 w-9 items-center justify-center rounded-full">
+                <Icon name="x" size={18} color={t.textSecondary} />
+              </PressableScale>
+            ) : null}
+          </View>
+        )}
         <ScrollView
           bounces={false}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 4 }}>
-          {title ? (
+          {centered && title ? (
             <Text variant="heading" className="mb-4">
               {title}
             </Text>

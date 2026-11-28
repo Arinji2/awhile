@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, {
+  interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import { assessBurnout } from '@/core/burnout';
 import { DURATION_PRESETS_MIN, LABEL_MAX_LENGTH, MS } from '@/core/constants';
@@ -20,10 +21,11 @@ import { useBlocks, useBreaks, usePrefs, useProfile, useSessions } from '@/store
 import { useSheet } from '@/store/sheetStore';
 import { useAppStore } from '@/store/useAppStore';
 import { useUiStore } from '@/store/uiStore';
-import { EASE_OUT } from '@/theme/motion';
+import { EASE_OUT, SPRING_PRESS } from '@/theme/motion';
 import { useReducedMotionPref } from '@/theme/useReducedMotionPref';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Banner } from '@/ui/Banner';
+import { BrandMark } from '@/ui/BrandMark';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
 import { Icon } from '@/ui/Icon';
@@ -32,26 +34,7 @@ import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { TimerRing } from '@/ui/TimerRing';
 import { TimerText } from '@/ui/TimerText';
-import { ToggleRow } from '@/ui/ToggleRow';
 import { useKeyboardHeight } from '@/ui/useKeyboardHeight';
-
-function BrandMark() {
-  const { t } = useTheme();
-  return (
-    <View className="flex-row items-center gap-2">
-      <Svg width={24} height={24} viewBox="0 0 28 28" fill="none">
-        <Path
-          d="M23.5 14A9.5 9.5 0 1 1 18.2 5.45"
-          stroke={t.accent}
-          strokeWidth={3.2}
-          strokeLinecap="round"
-        />
-        <Circle cx={22} cy={9} r={2.5} fill={t.brandApricot} />
-      </Svg>
-      <Text variant="heading">awhile</Text>
-    </View>
-  );
-}
 
 export function HomeScreen() {
   const { t } = useTheme();
@@ -71,6 +54,7 @@ export function HomeScreen() {
   const [now, setNow] = useState(() => Date.now());
   const pulse = useSharedValue(0);
   const sweep = useSharedValue(0);
+  const surpriseProgress = useSharedValue(prefs.extensionEnabled ? 1 : 0);
   const firstRender = useRef(true);
   const lastDuration = useRef(duration);
 
@@ -98,6 +82,24 @@ export function HomeScreen() {
   useEffect(() => {
     sweep.value = reduced ? 1 : withTiming(1, { duration: 400, easing: EASE_OUT });
   }, [duration, ringSize, reduced, sweep]);
+
+  useEffect(() => {
+    const target = prefs.extensionEnabled ? 1 : 0;
+    surpriseProgress.value = reduced
+      ? target
+      : withSpring(target, { ...SPRING_PRESS, damping: 20, stiffness: 280 });
+  }, [prefs.extensionEnabled, reduced, surpriseProgress]);
+
+  const surpriseTrackStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(
+      surpriseProgress.value,
+      [0, 1],
+      [t.surfaceHighest, t.primaryFill]
+    ),
+  }));
+  const surpriseThumbStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: surpriseProgress.value * 20 }],
+  }));
 
   const pulseStyle = useAnimatedStyle(() => ({
     opacity: 1 - pulse.value * 0.2,
@@ -235,32 +237,65 @@ export function HomeScreen() {
               />
             </ScrollView>
 
-            <View className="flex-row items-center gap-3">
-              <View className="flex-1">
-                <ToggleRow
-                  label="Surprise Extension"
-                  sublabel={extensionSublabel}
-                  value={prefs.extensionEnabled}
-                  onValueChange={(value) =>
-                    useAppStore.getState().patchPrefs({ extensionEnabled: value })
-                  }
-                />
-              </View>
-              <PressableScale
-                haptic
-                accessibilityRole="button"
-                accessibilityLabel="About Surprise Extension"
-                hitSlop={12}
-                onPress={() => open('extensionInfo', {})}
+            <PressableScale
+              haptic
+              accessibilityRole="switch"
+              accessibilityLabel="Surprise Extension"
+              accessibilityHint={extensionSublabel}
+              accessibilityState={{ checked: prefs.extensionEnabled }}
+              onPress={() =>
+                useAppStore.getState().patchPrefs({ extensionEnabled: !prefs.extensionEnabled })
+              }
+              style={{
+                backgroundColor: t.surfaceLowest,
+                borderColor: t.outlineVariant,
+                borderWidth: 1,
+              }}
+              className="min-h-14 flex-row items-center gap-3 rounded-2xl px-4 py-3">
+              <View
+                className="h-9 w-9 items-center justify-center rounded-full"
                 style={{
-                  backgroundColor: t.surfaceLowest,
-                  borderColor: t.outlineVariant,
-                  borderWidth: 1,
-                }}
-                className="h-9 w-9 items-center justify-center rounded-full">
-                <Icon name="info" size={17} color={t.outline} />
-              </PressableScale>
-            </View>
+                  backgroundColor: t.isDark ? 'rgba(155, 59, 0, 0.25)' : 'rgba(253, 132, 74, 0.25)',
+                }}>
+                <Icon name="star" size={18} color={t.accentSecondary} />
+              </View>
+              <View className="flex-1 gap-0.5">
+                <View className="flex-row items-center gap-1.5">
+                  <Text variant="label">Surprise Extension</Text>
+                  <PressableScale
+                    haptic
+                    accessibilityRole="button"
+                    accessibilityLabel="About Surprise Extension"
+                    hitSlop={12}
+                    onPress={() => open('extensionInfo', {})}>
+                    <Icon name="info" size={16} color={t.outline} />
+                  </PressableScale>
+                </View>
+                <Text
+                  variant="meta"
+                  color={prefs.extensionEnabled ? t.accentSecondary : t.textSecondary}>
+                  {extensionSublabel}
+                </Text>
+              </View>
+              <Animated.View
+                style={[
+                  surpriseTrackStyle,
+                  {
+                    height: 32,
+                    width: 52,
+                    justifyContent: 'center',
+                    borderRadius: 999,
+                    paddingHorizontal: 4,
+                  },
+                ]}>
+                <Animated.View
+                  style={[
+                    surpriseThumbStyle,
+                    { height: 24, width: 24, borderRadius: 999, backgroundColor: t.onAccent },
+                  ]}
+                />
+              </Animated.View>
+            </PressableScale>
           </View>
         </ScrollView>
 

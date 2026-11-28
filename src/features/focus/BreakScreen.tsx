@@ -52,7 +52,7 @@ export function BreakScreen() {
         <View
           className="h-8 flex-row items-center gap-2 rounded-full border px-4"
           style={{ backgroundColor: t.surfaceContainer, borderColor: t.outlineVariant }}>
-          <Icon name="sun" size={16} color={t.accentSecondary} />
+          <Icon name="sun" size={16} color={t.accent} />
           <Text variant="micro" color={t.textSecondary}>
             RESTING
           </Text>
@@ -68,7 +68,7 @@ export function BreakScreen() {
               height: BREAK_SIZE,
               borderRadius: BREAK_SIZE / 2,
               backgroundColor: t.surfaceVariant,
-              borderColor: t.accent,
+              borderColor: t.isDark ? 'rgba(144, 212, 185, 0.30)' : 'rgba(0, 81, 61, 0.28)',
               borderWidth: 2,
               alignItems: 'center',
               justifyContent: 'center',

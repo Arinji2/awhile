@@ -40,7 +40,7 @@ export function ToggleRow({
   }, [value, reduced, progress]);
 
   const trackStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.value, [0, 1], [t.surfaceHighest, t.accent]),
+    backgroundColor: interpolateColor(progress.value, [0, 1], [t.surfaceHighest, t.primaryFill]),
   }));
 
   const thumbStyle = useAnimatedStyle(() => ({
