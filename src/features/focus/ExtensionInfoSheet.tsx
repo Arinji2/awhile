@@ -4,11 +4,39 @@ import { useFlow } from '@/store/selectors';
 import { useUiStore } from '@/store/uiStore';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
+import { Icon } from '@/ui/Icon';
 import { Text } from '@/ui/Text';
 
 interface ExtensionInfoSheetProps {
   onClose: () => void;
 }
+
+const RULES = [
+  {
+    icon: 'plus-circle' as const,
+    title: 'Quiet 5-second additions',
+    body: 'Small slices slip in silently while you focus.',
+    accent: 'secondary' as const,
+  },
+  {
+    icon: 'bell-off' as const,
+    title: 'One cue at the true end',
+    body: 'No alert or buzz at your planned end.',
+    accent: 'primary' as const,
+  },
+  {
+    icon: 'shield' as const,
+    title: 'Always under your control',
+    body: 'Firm cap per level. Pause, finish, or switch off any time.',
+    accent: 'primary' as const,
+  },
+  {
+    icon: 'lock' as const,
+    title: 'Zero monitoring',
+    body: 'No tracking, no analytics, no network access.',
+    accent: 'primary' as const,
+  },
+];
 
 export function ExtensionInfoSheet({ onClose }: ExtensionInfoSheetProps) {
   const { t } = useTheme();
@@ -21,25 +49,34 @@ export function ExtensionInfoSheet({ onClose }: ExtensionInfoSheetProps) {
 
   return (
     <View className="gap-4 pb-2">
-      <Text variant="body">
-        When Surprise Extension is on, extra time may be quietly added in small bits while you
-        focus. You won&apos;t know the amount until the block ends, and there&apos;s no alert at the
-        planned end.
-      </Text>
-      <Text variant="body" color={t.textSecondary}>
-        It always has a limit, and it never runs past a hard stop. Pause, finish, change the
-        intensity, or switch it off whenever you like.
-      </Text>
-      <Text variant="body" color={t.textSecondary}>
-        Awhile doesn&apos;t monitor your activity.
-      </Text>
-      <Button
-        label="Open settings"
-        variant="text"
-        icon="chevron-right"
-        onPress={openSettings}
-        accessibilityLabel="Open extension settings"
-      />
+      <View
+        className="gap-0 rounded-3xl border"
+        style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
+        {RULES.map((rule, index) => (
+          <View
+            key={rule.title}
+            className="flex-row items-start gap-3 p-4"
+            style={
+              index < RULES.length - 1
+                ? { borderBottomWidth: 1, borderBottomColor: t.outlineVariant, opacity: 1 }
+                : undefined
+            }>
+            <Icon
+              name={rule.icon}
+              size={18}
+              color={rule.accent === 'secondary' ? t.accentSecondary : t.accent}
+            />
+            <View className="flex-1 gap-1">
+              <Text variant="heading">{rule.title}</Text>
+              <Text variant="meta" color={t.textSecondary}>
+                {rule.body}
+              </Text>
+            </View>
+          </View>
+        ))}
+      </View>
+      <Button label="Open settings" onPress={openSettings} />
+      <Button label="Got it" variant="text" style={{ height: 44 }} onPress={onClose} />
     </View>
   );
 }

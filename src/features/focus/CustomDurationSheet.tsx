@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { MAX_DURATION_MIN, MIN_DURATION_MIN, MS } from '@/core/constants';
-import { formatDuration } from '@/core/format';
+import { formatDuration, formatMinutes } from '@/core/format';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Button } from '@/ui/Button';
 import { Chip } from '@/ui/Chip';
@@ -31,20 +31,22 @@ export function CustomDurationSheet({ value, onSet, onSetStart }: CustomDuration
     parsed >= MIN_DURATION_MIN &&
     parsed <= MAX_DURATION_MIN;
 
-  const applyDraft = (minutes: number) => {
-    setDraft(String(clampMinutes(minutes)));
-  };
+  const applyDraft = (minutes: number) => setDraft(String(clampMinutes(minutes)));
 
   const handleBlur = () => {
     const next = Number.isFinite(parsed) ? clampMinutes(parsed) : value;
     setDraft(String(next));
   };
 
-  const preview = valid ? formatDuration(parsed * MS.minute) : '—';
+  const preview = valid
+    ? `${formatMinutes(parsed)} block`
+    : formatDuration(parsed > 0 ? parsed * MS.minute : 0);
 
   return (
     <View className="gap-5 pb-2">
-      <View className="items-center gap-2">
+      <View
+        className="items-center gap-1 rounded-3xl border p-5"
+        style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
         <TextInput
           value={draft}
           onChangeText={setDraft}
@@ -57,29 +59,31 @@ export function CustomDurationSheet({ value, onSet, onSetStart }: CustomDuration
           maxLength={4}
           accessibilityLabel="Duration in minutes"
           placeholder="25"
-          placeholderTextColor={t.textSecondary}
+          placeholderTextColor={t.outline}
           style={{
-            backgroundColor: t.surfaceSubtle,
-            color: t.text,
+            color: t.accent,
+            fontFamily: 'SplineSansMono-600',
             fontSize: 56,
-            fontWeight: '500',
+            fontWeight: '600',
             fontVariant: ['tabular-nums'],
-            letterSpacing: -1,
+            letterSpacing: -1.5,
             textAlign: 'center',
           }}
-          className="h-24 w-full rounded-3xl px-4"
         />
-        <Text variant="meta" color={t.textSecondary}>
+        <Text variant="heading" color={t.textSecondary}>
+          min
+        </Text>
+        <Text variant="mono" color={t.textSecondary}>
           {preview}
         </Text>
-        <Text variant="meta" color={t.textSecondary}>
+        <Text variant="micro" color={t.textSecondary}>
           Between {MIN_DURATION_MIN} and {MAX_DURATION_MIN} minutes.
         </Text>
       </View>
 
       <View className="gap-2">
-        <Text variant="micro" uppercase color={t.textSecondary}>
-          Add
+        <Text variant="micro" uppercase color={t.accentSecondary}>
+          Quick add
         </Text>
         <View className="flex-row flex-wrap gap-2">
           {QUICK_ADD.map((minutes) => (
@@ -94,8 +98,8 @@ export function CustomDurationSheet({ value, onSet, onSetStart }: CustomDuration
       </View>
 
       <View className="gap-2">
-        <Text variant="micro" uppercase color={t.textSecondary}>
-          Set to
+        <Text variant="micro" uppercase color={t.accent}>
+          Quick set
         </Text>
         <View className="flex-row flex-wrap gap-2">
           {QUICK_SET.map((minutes) => (
@@ -109,24 +113,28 @@ export function CustomDurationSheet({ value, onSet, onSetStart }: CustomDuration
         </View>
       </View>
 
-      <View className="gap-3">
-        <Button
-          label="Set"
-          disabled={!valid}
-          onPress={() => {
-            if (!valid) return;
-            onSet(parsed);
-          }}
-        />
-        <Button
-          label="Set & Start"
-          variant="secondary"
-          disabled={!valid}
-          onPress={() => {
-            if (!valid) return;
-            onSetStart(parsed);
-          }}
-        />
+      <View className="flex-row gap-3 pt-1">
+        <View className="flex-1">
+          <Button
+            label="Set"
+            variant="secondary"
+            disabled={!valid}
+            onPress={() => {
+              if (!valid) return;
+              onSet(parsed);
+            }}
+          />
+        </View>
+        <View className="flex-1">
+          <Button
+            label="Set & Start"
+            disabled={!valid}
+            onPress={() => {
+              if (!valid) return;
+              onSetStart(parsed);
+            }}
+          />
+        </View>
       </View>
     </View>
   );

@@ -39,11 +39,19 @@ const LEVELS: readonly SegmentedOption<ExtensionLevel>[] = [
 
 type ImportData = Extract<ImportSelection, { ok: true }>;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  children,
+  tone = 'primary',
+}: {
+  title: string;
+  children: ReactNode;
+  tone?: 'primary' | 'secondary';
+}) {
   const { t } = useTheme();
   return (
-    <View className="gap-2 py-3">
-      <Text variant="micro" uppercase color={t.textSecondary}>
+    <View className="gap-3 py-3">
+      <Text variant="micro" uppercase color={tone === 'primary' ? t.accent : t.accentSecondary}>
         {title}
       </Text>
       {children}
@@ -185,7 +193,7 @@ export function SettingsScreen() {
         scroll
         edges={['top']}
         contentContainerStyle={{ paddingBottom: 64 + insets.bottom + 24 }}>
-        <View className="gap-2 py-4">
+        <View className="gap-2 pb-4 pt-8">
           <Text variant="title">Settings</Text>
           {alertDenied ? (
             <Banner
@@ -207,71 +215,81 @@ export function SettingsScreen() {
             />
           </Section>
 
-          <Section title="Surprise">
+          <Section title="Surprise" tone="secondary">
             <ToggleRow
               label="Surprise Extension"
               value={prefs.extensionEnabled}
               onValueChange={(extensionEnabled) => patch({ extensionEnabled })}
             />
-            <Text variant="meta" color={t.textSecondary}>
-              Intense is the default. Every level has a firm limit.
-            </Text>
-            <Segmented
-              options={LEVELS}
-              value={prefs.extensionLevel}
-              onChange={(extensionLevel) => patch({ extensionLevel })}
-            />
-            <Text variant="meta" color={t.textSecondary}>
-              Never go past
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              <Chip
-                label="Off"
-                selected={prefs.extensionMaxMin === null}
-                onPress={() => patch({ extensionMaxMin: null })}
+            <View
+              className="gap-4 rounded-3xl border p-4"
+              style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
+              <Text variant="meta" color={t.textSecondary}>
+                Intense is the default. Every level has a firm limit.
+              </Text>
+              <Segmented
+                options={LEVELS}
+                value={prefs.extensionLevel}
+                onChange={(extensionLevel) => patch({ extensionLevel })}
               />
-              {EXTENSION_MAX_OPTIONS_MIN.map((minutes) => (
+              <Text variant="meta" color={t.textSecondary}>
+                Never go past
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
                 <Chip
-                  key={minutes}
-                  label={`${minutes} min`}
-                  selected={prefs.extensionMaxMin === minutes}
-                  onPress={() => patch({ extensionMaxMin: minutes })}
+                  label="Off"
+                  selected={prefs.extensionMaxMin === null}
+                  onPress={() => patch({ extensionMaxMin: null })}
                 />
-              ))}
+                {EXTENSION_MAX_OPTIONS_MIN.map((minutes) => (
+                  <Chip
+                    key={minutes}
+                    label={`${minutes} min`}
+                    selected={prefs.extensionMaxMin === minutes}
+                    onPress={() => patch({ extensionMaxMin: minutes })}
+                  />
+                ))}
+              </View>
+              <View style={{ height: 1, backgroundColor: t.outlineVariant, opacity: 0.6 }} />
+              <ActionRow
+                label="Hard stop"
+                value={hardStopLabel}
+                onPress={() =>
+                  open('hardStop', {
+                    hardStop: prefs.hardStop,
+                    onApply: (hardStop) => patch({ hardStop }),
+                  })
+                }
+              />
             </View>
-            <ActionRow
-              label="Hard stop"
-              value={hardStopLabel}
-              onPress={() =>
-                open('hardStop', {
-                  hardStop: prefs.hardStop,
-                  onApply: (hardStop) => patch({ hardStop }),
-                })
-              }
-            />
           </Section>
 
           <Section title="Alerts">
-            <ToggleRow
-              label="Completion sound"
-              value={prefs.sound}
-              onValueChange={(sound) => patch({ sound })}
-            />
-            <ToggleRow
-              label="Haptics"
-              value={prefs.haptics}
-              onValueChange={(haptics) => patch({ haptics })}
-            />
-            <ToggleRow
-              label="Keep screen on while timing"
-              value={prefs.keepAwake}
-              onValueChange={(keepAwake) => patch({ keepAwake })}
-            />
-            <Button
-              label="Send test alert in 5 seconds"
-              variant="secondary"
-              onPress={() => void testAlert()}
-            />
+            <View
+              className="gap-1 rounded-3xl border p-2"
+              style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
+              <ToggleRow
+                label="Completion sound"
+                value={prefs.sound}
+                onValueChange={(sound) => patch({ sound })}
+              />
+              <ToggleRow
+                label="Haptics"
+                value={prefs.haptics}
+                onValueChange={(haptics) => patch({ haptics })}
+              />
+              <ToggleRow
+                label="Keep screen on while timing"
+                value={prefs.keepAwake}
+                onValueChange={(keepAwake) => patch({ keepAwake })}
+              />
+              <Button
+                label="Send test alert in 5 seconds"
+                variant="text"
+                style={{ height: 48 }}
+                onPress={() => void testAlert()}
+              />
+            </View>
           </Section>
 
           <Section title="Data">
@@ -279,11 +297,23 @@ export function SettingsScreen() {
               Everything stays on this device. Awhile has no account, no analytics, and doesn&apos;t
               monitor what you do.
             </Text>
-            <Button label="Export data" variant="secondary" icon="share" onPress={exportNow} />
-            <Button label="Import data" variant="secondary" onPress={() => void importNow()} />
+            <Button
+              label="Export data"
+              variant="text"
+              style={{ height: 48 }}
+              icon="share"
+              onPress={exportNow}
+            />
+            <Button
+              label="Import data"
+              variant="text"
+              style={{ height: 48 }}
+              onPress={() => void importNow()}
+            />
             <Button
               label="Reset personalisation"
-              variant="secondary"
+              variant="text"
+              style={{ height: 48 }}
               onPress={() =>
                 open('confirm', {
                   title: 'Reset personalisation?',
@@ -299,6 +329,7 @@ export function SettingsScreen() {
             <Button
               label="Delete all data"
               variant="danger"
+              style={{ height: 48 }}
               onPress={() =>
                 open('confirm', {
                   title: 'Delete all data?',
@@ -325,7 +356,7 @@ export function SettingsScreen() {
             />
           </Section>
 
-          <View className="flex-row items-baseline justify-between py-3">
+          <View className="items-center gap-0.5 pb-4 pt-2">
             <Text variant="meta" color={t.textSecondary}>
               awhile · {Constants.expoConfig?.version ?? '1.0.0'}
             </Text>
