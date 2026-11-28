@@ -104,36 +104,55 @@ function ringCoverage(px, py, cx, cy, radius, stroke) {
 }
 
 function renderRing(size, opts) {
-  const { radius, stroke, ringColor, background, opaque } = opts;
+  const { radius, stroke, ringColor, background, opaque, dotColor } = opts;
   const ring = hexToRgb(ringColor);
+  const dot = dotColor ? hexToRgb(dotColor) : null;
   const bg = background ? hexToRgb(background) : null;
   const cx = size / 2;
   const cy = size / 2;
+  // Matches the in-app SVG: cx21.5/cy7.5 on r9.5, i.e. -40.9deg from +x.
+  const spark = dot ? endpoint(-40.9, radius, cx, cy) : null;
+  const sparkRadius = dot ? stroke * 0.78 : 0;
   const rgba = Buffer.alloc(size * size * 4);
   const step = 1 / SS;
   const total = SS * SS;
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       let hits = 0;
+      let dotHits = 0;
       for (let sy = 0; sy < SS; sy += 1) {
         for (let sx = 0; sx < SS; sx += 1) {
-          if (ringCoverage(x + (sx + 0.5) * step, y + (sy + 0.5) * step, cx, cy, radius, stroke)) {
-            hits += 1;
+          const px = x + (sx + 0.5) * step;
+          const py = y + (sy + 0.5) * step;
+          if (ringCoverage(px, py, cx, cy, radius, stroke)) hits += 1;
+          if (spark && Math.hypot(px - spark.x, py - spark.y) <= sparkRadius) {
+            dotHits += 1;
           }
         }
       }
       const coverage = hits / total;
+      const dotCoverage = dotHits / total;
       const offset = (y * size + x) * 4;
       if (opaque && bg) {
-        rgba[offset] = Math.round(bg.r + (ring.r - bg.r) * coverage);
-        rgba[offset + 1] = Math.round(bg.g + (ring.g - bg.g) * coverage);
-        rgba[offset + 2] = Math.round(bg.b + (ring.b - bg.b) * coverage);
+        let red = bg.r + (ring.r - bg.r) * coverage;
+        let green = bg.g + (ring.g - bg.g) * coverage;
+        let blue = bg.b + (ring.b - bg.b) * coverage;
+        if (dot && dotCoverage > 0) {
+          red += (dot.r - red) * dotCoverage;
+          green += (dot.g - green) * dotCoverage;
+          blue += (dot.b - blue) * dotCoverage;
+        }
+        rgba[offset] = Math.round(red);
+        rgba[offset + 1] = Math.round(green);
+        rgba[offset + 2] = Math.round(blue);
         rgba[offset + 3] = 255;
       } else {
-        rgba[offset] = ring.r;
-        rgba[offset + 1] = ring.g;
-        rgba[offset + 2] = ring.b;
-        rgba[offset + 3] = Math.round(255 * coverage);
+        const useDot = dot && dotCoverage > 0;
+        const color = useDot ? dot : ring;
+        rgba[offset] = color.r;
+        rgba[offset + 1] = color.g;
+        rgba[offset + 2] = color.b;
+        rgba[offset + 3] = Math.round(255 * Math.max(coverage, dotCoverage));
       }
     }
   }
@@ -208,20 +227,39 @@ writePng(
     stroke: 84,
     ringColor: '#F8FAF6',
     background: '#00513D',
+    dotColor: '#E8743B',
     opaque: true,
   })
 );
 writePng(
   'adaptive-icon.png',
-  renderRing(1024, { radius: 230, stroke: 72, ringColor: '#F8FAF6', opaque: false })
+  renderRing(1024, {
+    radius: 230,
+    stroke: 72,
+    ringColor: '#F8FAF6',
+    dotColor: '#E8743B',
+    opaque: false,
+  })
 );
 writePng(
   'splash.png',
-  renderRing(1024, { radius: 300, stroke: 64, ringColor: '#00513D', opaque: false })
+  renderRing(1024, {
+    radius: 300,
+    stroke: 64,
+    ringColor: '#00513D',
+    dotColor: '#E8743B',
+    opaque: false,
+  })
 );
 writePng(
   'splash-dark.png',
-  renderRing(1024, { radius: 300, stroke: 64, ringColor: '#90D4B9', opaque: false })
+  renderRing(1024, {
+    radius: 300,
+    stroke: 64,
+    ringColor: '#90D4B9',
+    dotColor: '#FFB596',
+    opaque: false,
+  })
 );
 writePng(
   'favicon.png',
@@ -230,6 +268,7 @@ writePng(
     stroke: (84 / 1024) * 48,
     ringColor: '#F8FAF6',
     background: '#00513D',
+    dotColor: '#E8743B',
     opaque: true,
   })
 );
