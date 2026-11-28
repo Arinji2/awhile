@@ -233,10 +233,10 @@ assert.equal(grantedExtensionMs(running, 25 * MS.minute), 5 * MS.minute);
 assert.equal(snapshot(running, START + MS.minute).remainingMs, 24 * MS.minute);
 assert.equal(extensionSchedule('active', 25 * MS.minute, 0).length, 0);
 
-// Slices are one second at a time on short blocks, so no jump looks out of place.
+// Short blocks get a few five-second reveals, spaced out instead of clustered.
 const shortSchedule = extensionSchedule('short', MS.minute, 30 * MS.second);
-assert.equal(shortSchedule.length, 30);
-assert.ok(shortSchedule.every((step) => step.amountMs === MS.second));
+assert.equal(shortSchedule.length, 6);
+assert.ok(shortSchedule.every((step) => step.amountMs === 5 * MS.second));
 assert.equal(
   shortSchedule.reduce((sum, step) => sum + step.amountMs, 0),
   30 * MS.second

@@ -72,7 +72,7 @@ export function HomeScreen() {
   }, [duration, reduced, pulse]);
 
   useEffect(() => {
-    sweep.value = reduced ? 0.75 : withTiming(0.75, { duration: 400, easing: EASE_OUT });
+    sweep.value = reduced ? 1 : withTiming(1, { duration: 400, easing: EASE_OUT });
   }, [duration, ringSize, reduced, sweep]);
 
   const pulseStyle = useAnimatedStyle(() => ({
