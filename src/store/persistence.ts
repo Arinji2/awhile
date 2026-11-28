@@ -93,6 +93,7 @@ function sanitizePrefs(raw: unknown): Prefs {
     extensionLevel: level,
     extensionMaxMin,
     hardStop: sanitizeHardStop(raw.hardStop) ?? d.hardStop,
+    burnoutGuard: asBoolean(raw.burnoutGuard) ?? d.burnoutGuard,
     sound: asBoolean(raw.sound) ?? d.sound,
     haptics: asBoolean(raw.haptics) ?? d.haptics,
     keepAwake: asBoolean(raw.keepAwake) ?? d.keepAwake,

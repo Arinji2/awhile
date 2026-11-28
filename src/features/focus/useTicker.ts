@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { extensionSchedule } from '@/core/extension';
 import { activeMsAt, scheduledEndAt, snapshot } from '@/core/timer';
 import { reconcile } from '@/controller/focusController';
 import { useAppStore } from '@/store/useAppStore';
@@ -32,12 +31,6 @@ export function useTicker(enabled: boolean): number {
         const active = activeMsAt(block, current);
         const remainder = active % 1000;
         delay = remainder === 0 ? 1000 : 1000 - remainder;
-
-        // Wake exactly when the next hidden extension slice is revealed.
-        for (const step of extensionSchedule(block.id, block.plannedMs, block.extensionMs)) {
-          const until = step.atMs - active;
-          if (until > 0 && until < delay) delay = until;
-        }
 
         const end = scheduledEndAt(block);
         if (end !== null) {

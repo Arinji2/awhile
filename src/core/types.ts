@@ -15,6 +15,7 @@ export interface Prefs {
   extensionLevel: ExtensionLevel;
   extensionMaxMin: number | null; // "Never go past"; null means off
   hardStop: HardStop;
+  burnoutGuard: boolean;
   sound: boolean;
   haptics: boolean;
   keepAwake: boolean;
@@ -76,6 +77,7 @@ export interface ActiveBlock {
   extensionMs: number;
   ceilingMs: number;
   extensionEnabled: boolean;
+  extensionLevel?: ExtensionLevel;
   startedAt: number;
   status: 'running' | 'paused';
   activeMsAccrued: number;
@@ -89,6 +91,31 @@ export interface ActiveBreak {
   sessionId: string;
   startedAt: number;
   plannedMs: number | null;
+}
+
+export type BurnoutLevel = 'none' | 'mild' | 'high' | 'cooldown';
+
+export type BurnoutReason =
+  'none' | 'session_streak' | 'daily_load' | 'recent_friction' | 'overload';
+
+export interface BurnoutMetrics {
+  readonly todayFocusMs: number;
+  readonly todayExtraMs: number;
+  readonly sessionBlocksSinceBreak: number;
+  readonly sessionFocusMsSinceBreak: number;
+  readonly recentEarlyCount: number;
+  readonly recentTooMuchCount: number;
+}
+
+export interface BurnoutAssessment {
+  readonly level: BurnoutLevel;
+  readonly reason: BurnoutReason;
+  readonly ceilingMultiplier: number;
+  readonly extraZeroPct: number;
+  readonly preferLowerTiers: boolean;
+  readonly suggestBreak: boolean;
+  readonly suggestLighter: boolean;
+  readonly metrics: BurnoutMetrics;
 }
 
 export type Flow =

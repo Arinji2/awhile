@@ -1,4 +1,4 @@
-import { extensionSchedule } from './extension';
+import { buildPacingProfile, displayedProgressAtActive } from './pacing';
 import type { ActiveBlock, EndReason } from './types';
 
 export type Phase = 'focus' | 'done';
@@ -18,15 +18,6 @@ export function activeMsAt(b: ActiveBlock, now: number): number {
   const live =
     b.status === 'running' && b.lastResumedAt !== null ? Math.max(0, now - b.lastResumedAt) : 0;
   return Math.min(targetMs(b), b.activeMsAccrued + live);
-}
-
-/** Extension slices revealed so far, based on the block's own active clock. */
-export function grantedExtensionMs(b: ActiveBlock, activeMs: number): number {
-  let granted = 0;
-  for (const step of extensionSchedule(b.id, b.plannedMs, b.extensionMs)) {
-    if (activeMs >= step.atMs) granted += step.amountMs;
-  }
-  return Math.min(granted, b.extensionMs);
 }
 
 function done(
@@ -63,14 +54,14 @@ export function snapshot(b: ActiveBlock, now: number): TimerSnapshot {
   }
 
   const activeMs = activeMsAt(b, now);
-  const granted = grantedExtensionMs(b, activeMs);
+  const level = b.extensionLevel ?? 'intense';
+  const pacing = buildPacingProfile(b.id, b.plannedMs, b.extensionMs, level);
+  const progress = displayedProgressAtActive(activeMs, b.plannedMs, b.extensionMs, pacing);
   return {
     phase: 'focus',
     activeMs,
-    // The countdown never resets to a "+" display: revealed slices simply
-    // extend the number of seconds still to go.
-    remainingMs: Math.max(0, b.plannedMs - activeMs + granted),
-    progress: Math.min(1, activeMs / target),
+    remainingMs: Math.max(0, b.plannedMs * (1 - progress)),
+    progress,
     endReason: null,
     endedAt: null,
   };

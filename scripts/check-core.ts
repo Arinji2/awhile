@@ -1,26 +1,26 @@
 import assert from 'node:assert/strict';
 
-import { MS, SCHEMA_VERSION } from '../src/core/constants';
+import { BURNOUT_THRESHOLDS, MS, SCHEMA_VERSION, SHORT_BLOCK_STEP_MS } from '../src/core/constants';
+import { assessBurnout, type BurnoutInput } from '../src/core/burnout';
 import {
   baseCeilingMin,
   buildDistribution,
   computeCeilingMin,
   effectiveLevel,
-  extensionSchedule,
   pickExtensionMs,
   selectExtension,
 } from '../src/core/extension';
 import { formatClock, formatDuration, spokenDuration } from '../src/core/format';
+import {
+  activeAtDisplayedProgress,
+  buildPacingProfile,
+  displayedProgressAtActive,
+  nextDisplayBoundaryActiveMs,
+} from '../src/core/pacing';
 import { DEFAULT_PROFILE, applyRating } from '../src/core/profile';
 import { parseExport } from '../src/core/schema';
 import { shortBlockSuggestion } from '../src/core/stats';
-import {
-  activeMsAt,
-  grantedExtensionMs,
-  pauseBlock,
-  resumeBlock,
-  snapshot,
-} from '../src/core/timer';
+import { activeMsAt, pauseBlock, resumeBlock, snapshot } from '../src/core/timer';
 import { formatClockTime, nextOccurrence } from '../src/core/time';
 import type {
   ActiveBlock,
@@ -58,6 +58,7 @@ function block(overrides: Partial<ActiveBlock> = {}): ActiveBlock {
     extensionMs: 5 * MS.minute,
     ceilingMs: 5 * MS.minute,
     extensionEnabled: true,
+    extensionLevel: 'intense',
     startedAt: START,
     status: 'running',
     activeMsAccrued: 0,
@@ -170,7 +171,7 @@ assert.equal(
   30
 );
 
-// 5. Draw boundaries.
+// 5. Draw boundaries and distribution modifiers.
 const dist25 = buildDistribution(25, 'intense');
 assert.equal(
   pickExtensionMs(dist25, () => 0),
@@ -179,6 +180,12 @@ assert.equal(
 assert.equal(
   pickExtensionMs(dist25, () => 0.9999),
   25 * MS.minute
+);
+const modified = buildDistribution(25, 'intense', { extraZeroPct: 50, preferLowerTiers: true });
+assert.equal(modified[0]?.pct, 55);
+assert.ok(
+  (modified.find((outcome) => outcome.minutes === 4)?.pct ?? 0) >
+    (modified.find((outcome) => outcome.minutes === 25)?.pct ?? 0)
 );
 
 // 5b. Every intensity mode selects inside its own ceiling; off switches stay off.
@@ -218,23 +225,11 @@ assert.equal(
   }).extensionMs,
   0
 );
-assert.equal(
-  selectExtension({
-    plannedMs: 25 * MS.minute,
-    prefs: { ...basePrefs, extensionMaxMin: 5 },
-    profile: neutralProfile,
-    hardStopAt: null,
-    startedAt: START,
-    rng: () => 0.5,
-  }).extensionMs <=
-    5 * MS.minute,
-  true
-);
 assert.equal(effectiveLevel({ step: -1, ratings: [] }, 'standard'), 'standard');
 assert.equal(effectiveLevel({ step: 1, ratings: [] }, 'standard'), 'intense');
 assert.equal(effectiveLevel({ step: 1, ratings: [] }, 'extreme'), 'extreme');
 
-// 6. Timestamp timer math.
+// 6. Timestamp timer math and continuous monotonic countdown.
 const running = block();
 assert.equal(snapshot(running, START + 10 * MS.minute).phase, 'focus');
 assert.equal(snapshot(running, START + 10 * MS.minute).activeMs, 10 * MS.minute);
@@ -244,9 +239,42 @@ assert.equal(paused.activeMsAccrued, 10 * MS.minute);
 const resumed = resumeBlock(paused, START + 17 * MS.minute);
 assert.equal(activeMsAt(resumed, START + 18 * MS.minute), 11 * MS.minute);
 
-const stillCountingDown = snapshot(resumed, START + 33 * MS.minute);
-assert.equal(stillCountingDown.phase, 'focus');
-assert.equal(stillCountingDown.remainingMs, 4 * MS.minute);
+for (const level of levels) {
+  for (const plannedMinutes of [1, 25]) {
+    const plannedMs = plannedMinutes * MS.minute;
+    const extensionMs =
+      plannedMinutes === 1
+        ? 30 * MS.second
+        : Math.floor(
+            (plannedMs * (level === 'extreme' ? 1.5 : level === 'intense' ? 1 : 0.5)) / MS.minute
+          ) * MS.minute;
+    const candidate = block({
+      id: `mono-${level}-${plannedMinutes}`,
+      plannedMs,
+      extensionMs,
+      ceilingMs: extensionMs,
+      extensionLevel: level,
+      lastResumedAt: START,
+    });
+    let previousRemaining = Number.POSITIVE_INFINITY;
+    let previousProgress = -1;
+    for (let elapsed = 0; elapsed <= plannedMs + extensionMs; elapsed += 500) {
+      const snap = snapshot(candidate, START + elapsed);
+      assert.ok(snap.remainingMs <= plannedMs, `overflow ${level}/${plannedMinutes}`);
+      assert.ok(
+        snap.remainingMs <= previousRemaining + 0.001,
+        `upward tick ${level}/${plannedMinutes}`
+      );
+      assert.ok(snap.progress + 0.000001 >= previousProgress, `progress regression ${level}`);
+      previousRemaining = snap.remainingMs;
+      previousProgress = snap.progress;
+    }
+    const end = snapshot(candidate, START + plannedMs + extensionMs);
+    assert.equal(end.phase, 'done');
+    assert.equal(end.remainingMs, 0);
+    assert.equal(end.progress, 1);
+  }
+}
 
 const completed = snapshot(resumed, START + 37 * MS.minute);
 assert.equal(completed.phase, 'done');
@@ -266,43 +294,132 @@ assert.equal(pausedPastStop.phase, 'done');
 assert.equal(pausedPastStop.endReason, 'hard_stop');
 assert.equal(pausedPastStop.activeMs, 10 * MS.minute);
 
-// 6b. Hidden extension is split into small slices and revealed over the block.
-const schedule = extensionSchedule('active', 25 * MS.minute, 5 * MS.minute);
-assert.deepEqual(schedule, extensionSchedule('active', 25 * MS.minute, 5 * MS.minute));
-assert.equal(
-  schedule.reduce((sum, step) => sum + step.amountMs, 0),
-  5 * MS.minute
-);
-assert.ok(schedule.length >= 1 && schedule.length <= 240);
-assert.ok(
-  schedule.every(
-    (step, index) =>
-      step.amountMs > 0 &&
-      step.atMs > 0 &&
-      step.atMs < 25 * MS.minute &&
-      (index === 0 || step.atMs >= (schedule[index - 1]?.atMs ?? 0))
-  )
-);
-assert.equal(grantedExtensionMs(running, 0), 0);
-assert.equal(grantedExtensionMs(running, 25 * MS.minute), 5 * MS.minute);
-assert.equal(snapshot(running, START + MS.minute).remainingMs, 24 * MS.minute);
-assert.equal(extensionSchedule('active', 25 * MS.minute, 0).length, 0);
+// 6b. Psychological zone curve and exact second boundaries.
+const zonePlanned = 25 * MS.minute;
+const zoneExtension = 12 * MS.minute;
+const zoneProfile = buildPacingProfile('zone', zonePlanned, zoneExtension, 'standard');
+const earlyActive = activeAtDisplayedProgress(0.1, zonePlanned, zoneExtension, zoneProfile);
+assert.ok(Math.abs(earlyActive - 0.1 * zonePlanned) < 0.05 * zonePlanned);
+const goalSpan =
+  activeAtDisplayedProgress(0.85, zonePlanned, zoneExtension, zoneProfile) -
+  activeAtDisplayedProgress(0.65, zonePlanned, zoneExtension, zoneProfile);
+const earlySpan =
+  activeAtDisplayedProgress(0.3, zonePlanned, zoneExtension, zoneProfile) -
+  activeAtDisplayedProgress(0.1, zonePlanned, zoneExtension, zoneProfile);
+assert.ok(goalSpan > earlySpan);
 
-// Short blocks get a few five-second reveals, spaced out instead of clustered.
-const shortSchedule = extensionSchedule('short', MS.minute, 30 * MS.second);
-assert.equal(shortSchedule.length, 6);
-assert.ok(shortSchedule.every((step) => step.amountMs === 5 * MS.second));
-assert.equal(
-  shortSchedule.reduce((sum, step) => sum + step.amountMs, 0),
-  30 * MS.second
-);
-for (let index = 1; index < shortSchedule.length; index += 1) {
-  assert.ok(
-    (shortSchedule[index]?.atMs ?? 0) - (shortSchedule[index - 1]?.atMs ?? 0) >= 9 * MS.second
+let boundary = nextDisplayBoundaryActiveMs(0, zonePlanned, zoneExtension, zoneProfile);
+assert.notEqual(boundary, null);
+if (boundary !== null) {
+  const beforeRemaining =
+    zonePlanned * (1 - displayedProgressAtActive(0, zonePlanned, zoneExtension, zoneProfile));
+  const afterRemaining =
+    zonePlanned *
+    (1 - displayedProgressAtActive(boundary, zonePlanned, zoneExtension, zoneProfile));
+  assert.equal(Math.ceil(beforeRemaining / 1000) - Math.ceil(afterRemaining / 1000), 1);
+  const nextBoundary = nextDisplayBoundaryActiveMs(
+    boundary + 1,
+    zonePlanned,
+    zoneExtension,
+    zoneProfile
   );
+  assert.notEqual(nextBoundary, null);
+  assert.ok(nextBoundary !== null && nextBoundary > boundary);
 }
 
-// 7. Rating adaptation: at most one notch, bounded to one level either side.
+// 6c. Short blocks draw in 15-second steps.
+const shortDraws = new Set<number>();
+for (let draw = 0; draw < 80; draw += 1) {
+  const picked = selectExtension({
+    plannedMs: MS.minute,
+    prefs: basePrefs,
+    profile: neutralProfile,
+    hardStopAt: null,
+    startedAt: START,
+    rng: () => draw / 80,
+  });
+  assert.equal(picked.extensionMs % SHORT_BLOCK_STEP_MS, 0);
+  assert.ok(picked.extensionMs <= picked.ceilingMs);
+  shortDraws.add(picked.extensionMs);
+}
+for (const expected of [15_000, 30_000, 45_000, 60_000]) {
+  assert.ok(shortDraws.has(expected), `missing 15s outcome ${expected}`);
+}
+
+// 7. Burnout thresholds.
+const cleanInput: BurnoutInput = {
+  now: START + 30 * MS.minute,
+  level: 'intense',
+  enabled: true,
+  blocks: [],
+  breaks: [],
+  sessions: [],
+  activeSessionId: 'session',
+  profile: DEFAULT_PROFILE,
+};
+const clean = assessBurnout(cleanInput);
+assert.equal(clean.level, 'none');
+assert.equal(clean.ceilingMultiplier, 1);
+
+const streakBlocks = Array.from(
+  { length: BURNOUT_THRESHOLDS.intense.sessionBlocksWithoutBreak },
+  (_, i) => record({ id: `streak-${i}`, startedAt: START + i * MS.minute })
+);
+const streak = assessBurnout({ ...cleanInput, blocks: streakBlocks });
+assert.equal(streak.level, 'mild');
+assert.equal(streak.suggestBreak, true);
+const afterBreak = assessBurnout({
+  ...cleanInput,
+  blocks: streakBlocks,
+  breaks: [
+    {
+      id: 'break',
+      sessionId: 'session',
+      startedAt: START + 80 * MS.minute,
+      endedAt: START + 85 * MS.minute,
+      plannedMs: 5 * MS.minute,
+      durationMs: 5 * MS.minute,
+    },
+  ],
+});
+assert.equal(afterBreak.metrics.sessionBlocksSinceBreak, 0);
+assert.equal(afterBreak.level, 'none');
+
+const heavyBlocks = Array.from({ length: 10 }, (_, i) =>
+  record({ id: `heavy-${i}`, activeMs: 25 * MS.minute })
+);
+const high = assessBurnout({ ...cleanInput, blocks: heavyBlocks });
+assert.equal(high.level, 'high');
+assert.equal(high.ceilingMultiplier, 0.35);
+
+const cooldownProfile: LearningProfile = {
+  step: 0,
+  ratings: Array.from({ length: BURNOUT_THRESHOLDS.intense.tooMuchHardCount }, (_, i) => ({
+    rating: 'too_much',
+    at: START + i * MS.minute,
+  })),
+};
+const cooldown = assessBurnout({ ...cleanInput, profile: cooldownProfile });
+assert.equal(cooldown.level, 'cooldown');
+assert.equal(cooldown.ceilingMultiplier, 0);
+assert.equal(
+  selectExtension({
+    plannedMs: 25 * MS.minute,
+    prefs: basePrefs,
+    profile: neutralProfile,
+    burnout: cooldown,
+    hardStopAt: null,
+    startedAt: START,
+    rng: () => 0.5,
+  }).extensionMs,
+  0
+);
+
+const disabled = assessBurnout({ ...cleanInput, blocks: heavyBlocks, enabled: false });
+assert.equal(disabled.level, 'none');
+assert.equal(disabled.ceilingMultiplier, 1);
+
+// 8. Rating adaptation: at most one notch, bounded to one level either side.
 let profile: LearningProfile = DEFAULT_PROFILE;
 profile = applyRating(profile, 'liked', START);
 profile = applyRating(profile, 'liked', START + 1);
@@ -323,7 +440,7 @@ for (let i = 0; i < 30; i += 1) {
   assert.ok(profile.step >= -1 && profile.step <= 1);
 }
 
-// 8. Short block suggestion.
+// 9. Short block suggestion.
 const healthy = Array.from({ length: 5 }, (_, i) => record({ id: `healthy-${i}` }));
 assert.equal(shortBlockSuggestion(healthy), null);
 const shortHistory = Array.from({ length: 5 }, (_, i) =>
@@ -339,7 +456,7 @@ assert.notEqual(suggestion, null);
 assert.equal((suggestion ?? 0) % 5, 0);
 assert.ok((suggestion ?? 0) < 25);
 
-// 9. Export parsing.
+// 10. Export parsing, including v2 backups without burnoutGuard.
 const session: Session = {
   id: 'session',
   startedAt: START,
@@ -357,6 +474,7 @@ const sample: ExportFile = {
     extensionLevel: 'intense',
     extensionMaxMin: null,
     hardStop: { mode: 'off' },
+    burnoutGuard: true,
     sound: true,
     haptics: true,
     keepAwake: true,
@@ -377,6 +495,16 @@ if (parsed.ok) {
 }
 assert.equal(parseExport({ nonsense: true }).ok, false);
 assert.equal(parseExport('garbage').ok, false);
+
+const legacy = JSON.parse(JSON.stringify(sample)) as Record<string, unknown>;
+legacy.schemaVersion = 2;
+const legacyPrefs = legacy.prefs as Record<string, unknown>;
+delete legacyPrefs.burnoutGuard;
+const parsedLegacy = parseExport(legacy);
+assert.equal(parsedLegacy.ok, true);
+if (parsedLegacy.ok) {
+  assert.equal(parsedLegacy.data.prefs.burnoutGuard, true);
+}
 
 const orphaned = parseExport({
   ...JSON.parse(JSON.stringify(sample)),

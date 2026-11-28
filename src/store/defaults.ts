@@ -15,6 +15,7 @@ export const createDefaultPrefs = (): Prefs => ({
   extensionLevel: 'intense',
   extensionMaxMin: null,
   hardStop: { mode: 'off' },
+  burnoutGuard: true,
   sound: true,
   haptics: true,
   keepAwake: true,

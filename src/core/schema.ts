@@ -21,6 +21,7 @@ const prefsSchema = z.object({
   extensionLevel: extensionLevelSchema,
   extensionMaxMin: z.number().nullable(),
   hardStop: hardStopSchema,
+  burnoutGuard: z.boolean().default(true),
   sound: z.boolean(),
   haptics: z.boolean(),
   keepAwake: z.boolean(),
