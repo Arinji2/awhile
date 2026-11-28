@@ -232,6 +232,12 @@ function sanitizeActiveBlock(raw: unknown): ActiveBlock | null {
   const activeMsAccrued = asNumber(raw.activeMsAccrued);
   const lastResumedAt = raw.lastResumedAt === null ? null : asNumber(raw.lastResumedAt);
   const hardStopAt = raw.hardStopAt === null ? null : asNumber(raw.hardStopAt);
+  const extensionLevel: ExtensionLevel | undefined =
+    raw.extensionLevel === 'standard' ||
+    raw.extensionLevel === 'intense' ||
+    raw.extensionLevel === 'extreme'
+      ? raw.extensionLevel
+      : undefined;
   if (
     id === null ||
     sessionId === null ||
@@ -254,6 +260,7 @@ function sanitizeActiveBlock(raw: unknown): ActiveBlock | null {
     extensionMs,
     ceilingMs,
     extensionEnabled,
+    ...(extensionLevel ? { extensionLevel } : {}),
     startedAt,
     status,
     activeMsAccrued,
@@ -342,6 +349,11 @@ function migrate(raw: unknown): unknown {
     // deliberately turned it off, so enable it once during this migration.
     if (isRecord(next.prefs)) {
       next.prefs = { ...next.prefs, extensionEnabled: true };
+    }
+  }
+  if (version < 3) {
+    if (isRecord(next.prefs) && next.prefs.burnoutGuard === undefined) {
+      next.prefs = { ...next.prefs, burnoutGuard: true };
     }
   }
   next.schemaVersion = SCHEMA_VERSION;

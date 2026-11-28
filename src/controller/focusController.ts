@@ -7,7 +7,8 @@ import {
   MIN_TRACKED_MS_TO_KEEP,
   MS,
 } from '@/core/constants';
-import { clamp, selectExtension } from '@/core/extension';
+import { assessBurnout } from '@/core/burnout';
+import { clamp, effectiveLevel, selectExtension } from '@/core/extension';
 import { applyRating } from '@/core/profile';
 import {
   activeMsAt,
@@ -167,14 +168,6 @@ export async function startBlock(args: {
     const plannedMs = durationMin * MS.minute;
     const hardStopAt =
       prefs.hardStop.mode === 'time' ? nextOccurrence(prefs.hardStop.minutesOfDay, now) : null;
-    const { extensionMs, ceilingMs } = selectExtension({
-      plannedMs,
-      prefs,
-      profile,
-      hardStopAt,
-      startedAt: now,
-      rng: Math.random,
-    });
 
     let session: Session | undefined;
     if (args.continueSession && current.runtime.sessionId !== null) {
@@ -184,6 +177,27 @@ export async function startBlock(args: {
       session = { id: newId(), startedAt: now, endedAt: null, label: args.label };
     }
 
+    const level = effectiveLevel(profile, prefs.extensionLevel);
+    const burnout = assessBurnout({
+      now,
+      level,
+      enabled: prefs.burnoutGuard,
+      blocks: current.blocks,
+      breaks: current.breaks,
+      sessions: current.sessions,
+      activeSessionId: args.continueSession && session ? session.id : null,
+      profile,
+    });
+    const { extensionMs, ceilingMs } = selectExtension({
+      plannedMs,
+      prefs,
+      profile,
+      burnout,
+      hardStopAt,
+      startedAt: now,
+      rng: Math.random,
+    });
+
     const block: ActiveBlock = {
       id: newId(),
       sessionId: session.id,
@@ -191,6 +205,7 @@ export async function startBlock(args: {
       extensionMs,
       ceilingMs,
       extensionEnabled: prefs.extensionEnabled && ceilingMs > 0,
+      extensionLevel: level,
       startedAt: now,
       status: 'running',
       activeMsAccrued: 0,
