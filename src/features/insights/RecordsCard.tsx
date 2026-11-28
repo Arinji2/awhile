@@ -22,18 +22,29 @@ export function RecordsCard({ blocks, daily }: RecordsCardProps) {
   ];
 
   return (
-    <View className="gap-4 rounded-3xl p-5" style={{ backgroundColor: t.surface }}>
-      <Text variant="label">Personal reference</Text>
-      {rows.map((row) => (
-        <View key={row.label} className="flex-row items-center justify-between gap-4">
-          <Text variant="meta" color={t.textSecondary} numberOfLines={2} style={{ flexShrink: 1 }}>
-            {row.label}
-          </Text>
-          <Text variant="label" numeric numberOfLines={1} style={{ flexShrink: 0 }}>
-            {row.value}
-          </Text>
-        </View>
-      ))}
+    <View
+      className="gap-3 rounded-3xl border p-4"
+      style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
+      <Text variant="heading">Personal reference</Text>
+      <View className="flex-row flex-wrap gap-3">
+        {rows.map((row, index) => (
+          <View
+            key={row.label}
+            className="w-[46%] gap-1 rounded-2xl p-3"
+            style={{
+              backgroundColor: t.surfaceLow,
+              borderColor: t.outlineVariant,
+              borderWidth: 1,
+            }}>
+            <Text variant="micro" color={t.textSecondary} numberOfLines={2}>
+              {row.label}
+            </Text>
+            <Text variant="mono" numeric color={index === rows.length - 1 ? t.accent : t.text}>
+              {row.value}
+            </Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

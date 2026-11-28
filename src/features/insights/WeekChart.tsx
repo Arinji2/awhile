@@ -91,9 +91,9 @@ export function WeekChart({ daily, weekStart, todayKey, selected, onSelect }: We
                 x2={width}
                 y1={y}
                 y2={y}
-                stroke={t.border}
+                stroke={t.outlineVariant}
                 strokeWidth={1}
-                opacity={0.45}
+                opacity={0.6}
               />
             );
           })}
@@ -111,8 +111,8 @@ export function WeekChart({ daily, weekStart, todayKey, selected, onSelect }: We
                 bottom={bottom}
                 index={index}
                 isToday={entry.dayKey === todayKey}
-                accent={selected === index ? t.text : t.accent}
-                stroke={t.accent}
+                accent={selected === index ? t.accent : t.surfaceVariant}
+                stroke={t.secondaryContainer}
               />
             );
           })}

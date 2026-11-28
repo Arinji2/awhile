@@ -38,7 +38,7 @@ function Row({ label, value }: { label: string; value: string }) {
       <Text variant="meta" color={t.textSecondary} numberOfLines={2} style={{ flexShrink: 1 }}>
         {label}
       </Text>
-      <Text variant="label" numeric numberOfLines={1} style={{ flexShrink: 0 }}>
+      <Text variant="mono" numeric numberOfLines={1} style={{ flexShrink: 0 }}>
         {value}
       </Text>
     </View>
@@ -87,7 +87,7 @@ export function InsightsScreen() {
       scroll
       edges={['top']}
       contentContainerStyle={{ paddingBottom: 64 + insets.bottom + 24 }}>
-      <View className="gap-6 py-4">
+      <View className="gap-5 pb-4 pt-8">
         <Text variant="title">Insights</Text>
 
         <View className="flex-row items-center justify-between">
@@ -101,7 +101,12 @@ export function InsightsScreen() {
               setSelectedBar(null);
               setWeekOffset((value) => value + 1);
             }}
-            className="h-12 w-12 items-center justify-center rounded-full">
+            style={{
+              backgroundColor: t.surfaceContainer,
+              borderColor: t.outlineVariant,
+              borderWidth: 1,
+            }}
+            className="h-9 w-9 items-center justify-center rounded-full">
             <Icon name="chevron-left" size={22} color={t.text} />
           </PressableScale>
           <Text variant="label">{weekLabel}</Text>
@@ -116,23 +121,34 @@ export function InsightsScreen() {
               setSelectedBar(null);
               setWeekOffset((value) => Math.max(0, value - 1));
             }}
-            className="h-12 w-12 items-center justify-center rounded-full">
+            style={{
+              backgroundColor: t.surfaceContainer,
+              borderColor: t.outlineVariant,
+              borderWidth: 1,
+            }}
+            className="h-9 w-9 items-center justify-center rounded-full">
             <Icon name="chevron-right" size={22} color={weekOffset === 0 ? t.border : t.text} />
           </PressableScale>
         </View>
 
-        <WeekChart
-          daily={daily}
-          weekStart={weekStart}
-          todayKey={now === 0 ? '' : dayKey(now)}
-          selected={selectedBar}
-          onSelect={(index) => setSelectedBar((current) => (current === index ? null : index))}
-        />
-        <Text variant="meta" color={t.textSecondary}>
-          Rest days are part of the rhythm.
-        </Text>
+        <View
+          className="gap-3 rounded-3xl border p-4"
+          style={{ backgroundColor: t.surfaceLowest, borderColor: t.outlineVariant }}>
+          <WeekChart
+            daily={daily}
+            weekStart={weekStart}
+            todayKey={now === 0 ? '' : dayKey(now)}
+            selected={selectedBar}
+            onSelect={(index) => setSelectedBar((current) => (current === index ? null : index))}
+          />
+          <Text variant="meta" color={t.textSecondary} className="text-center">
+            Rest days are part of the rhythm.
+          </Text>
+        </View>
 
-        <View>
+        <View
+          className="rounded-3xl border p-4"
+          style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
           <Row label="This week" value={formatDuration(totalFocusMs)} />
           <Row label="Typical block" value={formatDuration(typicalBlockMs(blocks))} />
           <Row
@@ -143,7 +159,9 @@ export function InsightsScreen() {
         </View>
 
         {suggestion !== null ? (
-          <View className="gap-2 rounded-2xl p-4" style={{ backgroundColor: t.accentSoft }}>
+          <View
+            className="gap-3 rounded-3xl border p-4"
+            style={{ backgroundColor: t.surfaceVariant, borderColor: t.outlineVariant }}>
             <Text variant="meta" color={t.text}>
               You often wrap up a little before your planned time. A shorter block, like{' '}
               {suggestion} min, might fit.
@@ -152,8 +170,13 @@ export function InsightsScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Try ${suggestion} minutes`}
               onPress={tryShorter}
-              className="min-h-12 justify-center self-start">
-              <Text variant="label" color={t.accent}>
+              style={{
+                backgroundColor: t.accent,
+                borderColor: t.inversePrimary,
+                borderBottomWidth: 2,
+              }}
+              className="h-10 justify-center self-start rounded-full px-5">
+              <Text variant="meta" color={t.onAccent}>
                 Try {suggestion} min
               </Text>
             </PressableScale>
