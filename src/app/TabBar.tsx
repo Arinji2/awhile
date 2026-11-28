@@ -61,7 +61,14 @@ export function TabBar() {
           pointerEvents="none"
           style={[
             indicatorStyle,
-            { backgroundColor: t.accentSoft, top: 8, bottom: 8, left: 0, borderRadius: 999 },
+            {
+              position: 'absolute',
+              backgroundColor: t.accentSoft,
+              top: 8,
+              bottom: 8,
+              left: 0,
+              borderRadius: 999,
+            },
           ]}
         />
         {ITEMS.map((item) => {

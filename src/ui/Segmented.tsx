@@ -39,9 +39,11 @@ export function Segmented<T extends string>({
     position.value = reduced ? index : withSpring(index, SPRING_PRESS);
   }, [index, reduced, position]);
 
+  // The container has p-1 (4 px on each side); the pill lives inside that inset.
+  const segmentWidth = Math.max(0, (width - 8) / options.length);
   const pillStyle = useAnimatedStyle(() => ({
-    width: width / options.length,
-    transform: [{ translateX: position.value * (width / options.length) }],
+    width: segmentWidth,
+    transform: [{ translateX: position.value * segmentWidth }],
   }));
 
   const onLayout = (event: LayoutChangeEvent) => {
