@@ -162,35 +162,16 @@ export function TimerScreen() {
           />
         ) : null}
 
-        <View className="flex-row items-center gap-3 pt-8">
+        <View className="items-center gap-2 pt-8">
+          <Text variant="heading" className="text-center" numberOfLines={2}>
+            {session?.label || 'Focus session'}
+          </Text>
           <View
             className="h-8 flex-row items-center gap-2 rounded-full px-3"
             style={{ backgroundColor: t.surfaceVariant }}>
             <View className="h-2 w-2 rounded-full" style={{ backgroundColor: t.brandApricot }} />
             <Text variant="micro" color={t.accent}>
               {stateLabel}
-            </Text>
-          </View>
-          <Text variant="meta" numberOfLines={1}>
-            {session?.label || 'Focus session'}
-          </Text>
-        </View>
-
-        <View className="flex-row items-center justify-center gap-2">
-          <View
-            className="h-9 flex-row items-center gap-2 rounded-full border px-3"
-            style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
-            <Icon name="clock" size={15} color={t.accent} />
-            <Text variant="micro" color={t.textSecondary}>
-              Planned {formatClock(block.plannedMs)}
-            </Text>
-          </View>
-          <View
-            className="h-9 flex-row items-center gap-2 rounded-full border px-3"
-            style={{ backgroundColor: t.surfaceLow, borderColor: t.outlineVariant }}>
-            <Icon name="shuffle" size={15} color={t.accentSecondary} />
-            <Text variant="micro" color={t.textSecondary}>
-              {block.extensionEnabled ? 'Random slices' : 'No extension'}
             </Text>
           </View>
         </View>
