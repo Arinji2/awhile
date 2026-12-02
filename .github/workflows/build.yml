@@ -1,12 +1,11 @@
 name: Native release builds
 
-# Every push to main (or the legacy master branch) produces fresh Android and
+# Every push to main produces fresh Android and
 # iOS artifacts and publishes a GitHub Release. No EAS, no signing credentials.
 on:
   push:
     branches:
       - main
-      - master
   workflow_dispatch:
 
 permissions:
