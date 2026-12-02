@@ -6,11 +6,14 @@
     "ios": "expo run:ios",
     "start": "expo start",
     "prebuild": "expo prebuild",
-    "lint": "eslint \"**/*.{js,jsx,ts,tsx}\" && prettier -c \"**/*.{js,jsx,ts,tsx,json}\"",
-    "format": "eslint \"**/*.{js,jsx,ts,tsx}\" --fix && prettier \"**/*.{js,jsx,ts,tsx,json}\" --write",
+    "lint": "eslint \"**/*.{js,jsx,ts,tsx,mjs}\" && prettier -c \"**/*.{js,jsx,ts,tsx,mjs,json}\"",
+    "format": "eslint \"**/*.{js,jsx,ts,tsx,mjs}\" --fix && prettier \"**/*.{js,jsx,ts,tsx,mjs,json}\" --write",
     "typecheck": "tsc --noEmit",
     "check:core": "tsx scripts/check-core.ts",
     "assets": "node scripts/generate-assets.js",
+    "version:bump": "node scripts/bump-version.mjs",
+    "build:android": "expo prebuild --platform android --clean --no-install && ./android/gradlew -p android assembleRelease",
+    "build:ios": "expo prebuild --platform ios --clean --no-install && cd ios && pod install && xcodebuild -workspace awhile.xcworkspace -scheme awhile -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build",
     "web": "expo start --web"
   },
   "dependencies": {

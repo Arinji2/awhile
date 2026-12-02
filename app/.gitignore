@@ -22,5 +22,6 @@ android
 .metro-health-check*
 
 .env*
+!.env.example
 *.log
 coverage/

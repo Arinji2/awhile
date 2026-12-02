@@ -53,9 +53,8 @@ export function extractRoomToken(value: string): string | null {
 }
 
 export function roomShareUrl(token: string): string {
-  const base = (process.env.EXPO_PUBLIC_AWHILE_JOIN_URL ?? 'https://awhile.app/join').replace(
-    /\/$/,
-    ''
-  );
+  const base = (
+    process.env.EXPO_PUBLIC_AWHILE_JOIN_URL ?? 'https://awhile.arinji.com/join'
+  ).replace(/\/$/, '');
   return `${base}/${token}`;
 }

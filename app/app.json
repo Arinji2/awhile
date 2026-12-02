@@ -22,15 +22,20 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.awhile.focus"
+      "bundleIdentifier": "app.awhile.focus",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "app.awhile.focus",
+      "versionCode": 1,
       "intentFilters": [
         {
           "action": "VIEW",
           "autoVerify": false,
-          "data": [{ "scheme": "https", "host": "awhile.app", "pathPrefix": "/join" }],
+          "data": [{ "scheme": "https", "host": "awhile.arinji.com", "pathPrefix": "/join" }],
           "category": ["BROWSABLE", "DEFAULT"]
         }
       ],
