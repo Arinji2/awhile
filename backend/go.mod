@@ -2,7 +2,10 @@ module github.com/arinji2/awhile-backend
 
 go 1.24.5
 
-require modernc.org/sqlite v1.39.1
+require (
+	github.com/joho/godotenv v1.5.1
+	modernc.org/sqlite v1.39.1
+)
 
 require (
 	github.com/dustin/go-humanize v1.0.1 // indirect

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/joho/godotenv"
 	_ "modernc.org/sqlite"
 )
 
@@ -405,6 +406,7 @@ func (s *server) eventsHTTP(w http.ResponseWriter, r *http.Request, token string
 	writeJSON(w, 200, map[string]any{"events": events})
 }
 func main() {
+	_ = godotenv.Load()
 	path := os.Getenv("AWHILE_DB")
 	if path == "" {
 		path = "awhile.sqlite"
